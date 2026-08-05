@@ -21,6 +21,19 @@
 | Sprint 9 | Newsletter Subscriber Management | ✅ Complete | 2026-08-05 |
 | Sprint 10 | Admin Dashboard Widgets | ✅ Complete | 2026-08-05 |
 | Sprint 11 | SEO, Sitemap & RSS Feed | ✅ Complete | 2026-08-05 |
+| Sprint 12 | Core Web Vitals & Performance | ⬜ Not started | — |
+| Sprint 13 | Accessibility & Mobile Polish | ⬜ Not started | — |
+| Sprint 14 | OG Image Generation | ⬜ Not started | — |
+| Sprint 15 | Contact Messages Enhancements | ⬜ Not started | — |
+| Sprint 16 | Background Task Queue | ⬜ Not started | — |
+| Sprint 17 | Observability (Logging + Metrics) | ⬜ Not started | — |
+| Sprint 18 | AI Contact Classification (LLM) | ⬜ Not started | — |
+| Sprint 19 | Ask Me Anything (RAG Chat) | ⬜ Not started | — |
+| Sprint 20 | GitHub Activity & Live Indicators | ⬜ Not started | — |
+| Sprint 21 | PDF Resume Generation | ⬜ Not started | — |
+| Sprint 22 | Full-Text Search | ⬜ Not started | — |
+| Sprint 23 | Internationalisation (i18n) Foundation | ⬜ Not started | — |
+| Sprint 24 | E2E Tests for Critical Paths | ⬜ Not started | — |
 
 ---
 
@@ -530,4 +543,267 @@
 - JSON-LD for article detail includes both `Article` schema and `BreadcrumbList` as separate objects in an array
 - Feed endpoints do not appear in the FastAPI OpenAPI schema (`include_in_schema=False`)
 - `_FEED_LIMIT = 20` — protects against large payloads; configurable constant at the top of `seo.py`
+
+---
+
+## Sprint 12 — Core Web Vitals & Performance ⬜ Not started
+
+**Goal:** Lighthouse score 95+ on all pages. Fast for every visitor.
+
+### Frontend
+- [ ] Lazy-load all admin routes (removes ~300 KB from initial bundle)
+- [ ] Code-split by route: each page loads only what it needs
+- [ ] Optimise images: WebP format, explicit `width`/`height`, lazy loading
+- [ ] Preload critical fonts
+- [ ] Defer non-critical scripts
+- [ ] Add `loading="lazy"` to below-fold images
+- [ ] Review and remove unused Tailwind classes (purge config)
+- [ ] Add `<link rel="preconnect">` to API domain
+
+### Backend
+- [ ] Add `Cache-Control` headers on public read-only endpoints (articles, projects)
+- [ ] ETags on article and project responses
+
+### Definition of done
+- Lighthouse Performance score ≥ 95 on homepage and article page
+- LCP < 2.5 s on a throttled mobile connection
+- JavaScript bundle < 400 KB gzipped
+
+---
+
+## Sprint 13 — Accessibility & Mobile Polish ⬜ Not started
+
+**Goal:** Lighthouse accessibility score 100. Perfect experience on all screen sizes.
+
+### Frontend
+- [ ] Run `axe` accessibility audit on every page and fix all violations
+- [ ] Ensure every interactive element has a visible focus ring
+- [ ] Verify colour contrast ≥ 4.5:1 for all text
+- [ ] Add `aria-live` regions for dynamic content (toast notifications, form feedback)
+- [ ] Mobile audit at 375 px (iPhone SE) and 360 px (Android)
+- [ ] Fix admin table horizontal scroll on mobile
+- [ ] Fix any text overflow / truncation issues on small viewports
+
+### Definition of done
+- Lighthouse Accessibility score = 100 on homepage, article page, and admin pages
+- Every page usable on a 375 px viewport without horizontal scroll
+
+---
+
+## Sprint 14 — OG Image Generation ⬜ Not started
+
+**Goal:** Every shared link shows a professional branded preview image.
+
+### Backend
+- [ ] `GET /api/v1/og/article/{slug}.png` — OG image for article
+- [ ] `GET /api/v1/og/project/{slug}.png` — OG image for project
+- [ ] Images generated with Pillow: title text + category + brand logo on template
+- [ ] Results cached (in-memory or S3) — only generated once per item
+
+### Frontend
+- [ ] Update `og:image` meta tags on article and project pages to point to the OG image endpoint
+
+### Definition of done
+- Sharing an article URL on LinkedIn shows a branded card with the article title
+
+---
+
+## Sprint 15 — Contact Messages Enhancements ⬜ Not started
+
+**Goal:** Admin can bulk-manage contact messages and tag/annotate them.
+
+### Backend
+- [ ] `POST /admin/api/contact-messages/bulk` — bulk status update (archive/delete multiple)
+- [ ] `PATCH /admin/api/contact-messages/{id}/tag` — add/remove label (`hiring`, `collaboration`, `spam`)
+- [ ] `POST /admin/api/contact-messages/{id}/notes` — add private note to a message
+- [ ] `GET /admin/api/contact-messages/export` — download all messages as CSV
+- [ ] Auto-classify incoming messages (rule-based): `hiring_inquiry`, `collaboration`, `spam`, `other`
+
+### Frontend
+- [ ] Checkbox column for bulk select
+- [ ] Bulk action bar (archive N selected, delete N selected)
+- [ ] Tags visible in list row and detail panel
+- [ ] Notes section in detail dialog
+- [ ] Export CSV button in list header
+
+### Definition of done
+- Admin can select 10 spam messages and delete them in two clicks
+- Incoming hiring inquiries are automatically flagged with a badge
+
+---
+
+## Sprint 16 — Background Task Queue ⬜ Not started
+
+**Goal:** Replace fire-and-forget tasks with a reliable, monitored queue.
+
+### Backend
+- [ ] Add ARQ (async task queue using Redis) or Celery
+- [ ] Move email notification to a queued task with retry on failure
+- [ ] Task: `send_contact_notification(contact_id)` — 3 retries, 5 min between retries
+- [ ] Task: `generate_og_image(type, slug)` — background pre-generation on publish
+- [ ] `GET /admin/api/tasks/status` — show pending/failed tasks
+
+### Definition of done
+- Contact notification email is queued, not fire-and-forget
+- A failed email delivery is visible in the admin dashboard and retried
+
+---
+
+## Sprint 17 — Observability ⬜ Not started
+
+**Goal:** Production-grade logging, metrics, and alerting. Demonstrates senior backend thinking.
+
+### Backend
+- [ ] Structured JSON logging on every request: `{method, path, status, duration_ms, request_id}`
+- [ ] Correlation IDs — `X-Request-ID` header propagated through logs
+- [ ] Prometheus metrics endpoint: `GET /metrics`
+  - Request rate per endpoint
+  - Error rate per endpoint
+  - P50/P95/P99 response latency
+  - Database pool utilisation
+  - Active admin sessions
+- [ ] Uptime monitoring (UptimeRobot or Better Uptime — free tier)
+- [ ] Alert on error rate > 5% for 5 minutes
+
+### Frontend
+- [ ] "API status" indicator on the admin dashboard (green/yellow/red dot)
+- [ ] Show uptime percentage on the public portfolio (optional)
+
+### Definition of done
+- Every production request leaves a structured log line
+- Prometheus metrics visible at `/metrics`
+- Alert fires if the API goes down
+
+---
+
+## Sprint 18 — AI Contact Classification (LLM) ⬜ Not started
+
+**Goal:** Automatically understand what every contact message is about.
+
+### Backend
+- [ ] Replace rule-based classifier (Sprint 15) with LLM-backed classification
+- [ ] Use Groq API (fast, cheap): classify message type, extract hiring intent, estimate priority
+- [ ] Async: classification runs as a background task after message is saved
+- [ ] Store: `contact_messages.classification` JSONB field
+- [ ] `GET /admin/api/contact-messages` includes classification in response
+
+### Frontend
+- [ ] Classification badge visible in message list: `Hiring inquiry`, `Collaboration`, `Spam`
+- [ ] Priority indicator: red for high-priority hiring inquiries
+- [ ] Admin: One-click "draft reply" button — opens email client with AI-suggested opener
+
+### Definition of done
+- Every new contact message classified within 10 seconds of submission
+- Classification visible in the admin list without opening the detail
+
+---
+
+## Sprint 19 — Ask Me Anything (RAG Chat) ⬜ Not started
+
+**Goal:** Visitors can ask questions about experience and projects, answered by AI.
+
+### Backend
+- [ ] Vector embeddings for all projects, articles, resume entries (pgvector extension)
+- [ ] `POST /api/v1/chat` — accepts a question, retrieves relevant context, calls LLM, returns answer
+- [ ] Rate-limited: 5 questions per IP per hour
+- [ ] Context sources: projects, articles, resume, availability
+
+### Frontend
+- [ ] Public: Chat button (bottom right of homepage)
+- [ ] Chat dialog: typed question → streaming AI response
+- [ ] Source citations: "Based on your Projects section" shown below answer
+
+### Definition of done
+- Visitor asks "What databases have you worked with?" and gets an accurate answer
+- Response cites specific projects from the portfolio
+
+---
+
+## Sprint 20 — GitHub Activity & Live Indicators ⬜ Not started
+
+**Goal:** Show that the portfolio is a live, maintained production system.
+
+### Backend
+- [ ] `GET /api/v1/github/activity` — fetch recent GitHub commits (public repos) via GitHub API
+- [ ] Cache in Redis for 1 hour
+- [ ] `GET /api/v1/meta` — last deployed timestamp, version, total commits
+
+### Frontend
+- [ ] Homepage: "Last deployed X days ago" + version badge
+- [ ] Homepage: Recent GitHub commit strip (last 5 commits across all repos)
+- [ ] About page: Contribution graph embed or custom activity chart
+- [ ] Admin dashboard: Repository stats widget
+
+### Definition of done
+- Homepage shows the last deployment date and a GitHub activity feed
+
+---
+
+## Sprint 21 — PDF Resume Generation ⬜ Not started
+
+**Goal:** One-click download of a beautifully formatted PDF resume generated from the database.
+
+### Backend
+- [ ] `GET /api/v1/resume/pdf` — generate PDF from current resume data
+- [ ] Use WeasyPrint (HTML → PDF) with a custom CSS template
+- [ ] Cache the generated PDF until resume data changes
+
+### Frontend
+- [ ] Public: "Download Resume" button on `/resume` page
+- [ ] Admin: "Regenerate PDF" button after editing resume entries
+
+### Definition of done
+- "Download Resume" generates a professional PDF matching the site design
+
+---
+
+## Sprint 22 — Full-Text Search ⬜ Not started
+
+**Goal:** Visitors can search across all projects and articles with a single query.
+
+### Backend
+- [ ] PostgreSQL full-text search with `tsvector` + `tsquery`
+- [ ] `GET /api/v1/search?q=fastapi` — returns matched projects and articles
+- [ ] GIN index on `tsvector` columns for performance
+
+### Frontend
+- [ ] Search bar in the main navigation (⌘K / Ctrl+K keyboard shortcut)
+- [ ] Results grouped by type: Articles / Projects
+- [ ] Highlight matched terms in results
+
+### Definition of done
+- Typing "SQLAlchemy" in the search bar returns relevant projects and articles
+
+---
+
+## Sprint 23 — Internationalisation (i18n) Foundation ⬜ Not started
+
+**Goal:** Prepare the codebase for multi-language support without a full rewrite.
+
+### Frontend
+- [ ] Move all display strings to `src/i18n/en.ts` locale file
+- [ ] Replace hardcoded strings in JSX with `t('key')` calls
+- [ ] Use `Intl.DateTimeFormat` for all date formatting
+- [ ] Add `lang="en"` to `<html>` and page-specific `lang` where needed
+
+### Definition of done
+- Adding a second language requires only a new locale file, no JSX changes
+
+---
+
+## Sprint 24 — E2E Tests for Critical Paths ⬜ Not started
+
+**Goal:** Playwright tests covering the most important user and admin journeys.
+
+### Tests to add
+- [ ] Public: Homepage loads, shows projects and availability
+- [ ] Public: Contact form submits successfully
+- [ ] Public: Article page renders with correct content
+- [ ] Admin: Login → navigate to contact messages → mark as read
+- [ ] Admin: Login → publish an article → verify visible on public site
+- [ ] Admin: Login → change availability → verify banner appears on homepage
+
+### Definition of done
+- E2E suite runs in CI on every PR to `main`
+- All 6 critical paths covered
 
