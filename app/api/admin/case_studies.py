@@ -43,12 +43,9 @@ def _get_service(db: AsyncSession = Depends(get_db)) -> CaseStudyService:
     return CaseStudyService(db)
 
 
-_protected = APIRouter(dependencies=[Depends(get_current_admin)])
-
-
 # ── list / create ─────────────────────────────────────────────────────────────
 
-@_protected.get(
+@router.get(
     "",
     response_model=list[AdminCaseStudyOut],
     summary="List all case studies",
@@ -59,7 +56,7 @@ async def list_case_studies(
     return await service.list_all()
 
 
-@_protected.post(
+@router.post(
     "",
     response_model=AdminCaseStudyOut,
     status_code=HTTPStatus.CREATED,
@@ -84,7 +81,7 @@ async def create_case_study(
 
 # ── single item ───────────────────────────────────────────────────────────────
 
-@_protected.get(
+@router.get(
     "/{id}",
     response_model=AdminCaseStudyOut,
     summary="Get a case study",
@@ -99,7 +96,7 @@ async def get_case_study(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@_protected.put(
+@router.put(
     "/{id}",
     response_model=AdminCaseStudyOut,
     summary="Update a case study",
@@ -122,7 +119,7 @@ async def update_case_study(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@_protected.patch(
+@router.patch(
     "/{id}/publish",
     response_model=AdminCaseStudyOut,
     summary="Publish a case study",
@@ -143,7 +140,7 @@ async def publish_case_study(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@_protected.patch(
+@router.patch(
     "/{id}/unpublish",
     response_model=AdminCaseStudyOut,
     summary="Unpublish a case study",
@@ -164,7 +161,7 @@ async def unpublish_case_study(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@_protected.delete(
+@router.delete(
     "/{id}",
     status_code=HTTPStatus.NO_CONTENT,
     summary="Delete a case study",
@@ -183,8 +180,3 @@ async def delete_case_study(
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-
-# ── attach protected sub-router to public router ──────────────────────────────
-
-router.include_router(_protected)

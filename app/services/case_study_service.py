@@ -6,12 +6,15 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.audit_log import AuditAction
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.case_study_repo import CaseStudyRepository
 from app.schemas.admin.case_study import AdminCaseStudyCreate, AdminCaseStudyUpdate
 from app.schemas.case_study import CaseStudyPublic
 from app.schemas.admin.case_study import AdminCaseStudyOut
+
+_ACTION_CREATED   = "admin.case_study.created"
+_ACTION_UPDATED   = "admin.case_study.updated"
+_ACTION_DELETED   = "admin.case_study.deleted"
 
 
 class CaseStudyService:
@@ -55,12 +58,12 @@ class CaseStudyService:
             content=payload.content,
         )
         await self._audit.write(
-            action=AuditAction.CREATE,
-            resource="case_study",
+            action=_ACTION_CREATED,
+            actor=admin_username,
+            resource_type="case_study",
             resource_id=str(cs.id),
-            admin_username=admin_username,
-            client_ip=client_ip,
-            detail={"slug": cs.slug},
+            ip_address=client_ip,
+            metadata={"slug": cs.slug},
         )
         await self._db.commit()
         await self._db.refresh(cs)
@@ -80,12 +83,12 @@ class CaseStudyService:
         changed = payload.model_dump(exclude_unset=True)
         await self._repo.update(cs, **changed)
         await self._audit.write(
-            action=AuditAction.UPDATE,
-            resource="case_study",
+            action=_ACTION_UPDATED,
+            actor=admin_username,
+            resource_type="case_study",
             resource_id=str(cs.id),
-            admin_username=admin_username,
-            client_ip=client_ip,
-            detail={"fields": list(changed.keys())},
+            ip_address=client_ip,
+            metadata={"fields": list(changed.keys())},
         )
         await self._db.commit()
         await self._db.refresh(cs)
@@ -103,12 +106,12 @@ class CaseStudyService:
             raise LookupError(f"Case study {id} not found")
         await self._repo.publish(cs)
         await self._audit.write(
-            action=AuditAction.UPDATE,
-            resource="case_study",
+            action=_ACTION_UPDATED,
+            actor=admin_username,
+            resource_type="case_study",
             resource_id=str(cs.id),
-            admin_username=admin_username,
-            client_ip=client_ip,
-            detail={"status": "published"},
+            ip_address=client_ip,
+            metadata={"status": "published"},
         )
         await self._db.commit()
         await self._db.refresh(cs)
@@ -126,12 +129,12 @@ class CaseStudyService:
             raise LookupError(f"Case study {id} not found")
         await self._repo.unpublish(cs)
         await self._audit.write(
-            action=AuditAction.UPDATE,
-            resource="case_study",
+            action=_ACTION_UPDATED,
+            actor=admin_username,
+            resource_type="case_study",
             resource_id=str(cs.id),
-            admin_username=admin_username,
-            client_ip=client_ip,
-            detail={"status": "draft"},
+            ip_address=client_ip,
+            metadata={"status": "draft"},
         )
         await self._db.commit()
         await self._db.refresh(cs)
@@ -150,11 +153,11 @@ class CaseStudyService:
         slug = cs.slug
         await self._repo.delete(cs)
         await self._audit.write(
-            action=AuditAction.DELETE,
-            resource="case_study",
+            action=_ACTION_DELETED,
+            actor=admin_username,
+            resource_type="case_study",
             resource_id=str(id),
-            admin_username=admin_username,
-            client_ip=client_ip,
-            detail={"slug": slug},
+            ip_address=client_ip,
+            metadata={"slug": slug},
         )
         await self._db.commit()
