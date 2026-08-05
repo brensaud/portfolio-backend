@@ -1,39 +1,60 @@
-# Implementation Status — Portfolio Project
+# Portfolio Project — Sprint Roadmap & Implementation Status
 
-> **How to use this file:** Update the status and date after each sprint or feature is fully implemented and verified. Use this as the starting point for every new Copilot session so work continues from the correct stage.
+> **How to use this file:** Single source of truth for what is planned, what is built, and what comes next.
+> Update the status table and the relevant sprint section after each sprint completes.
+> Use this as the starting point for every new Copilot session.
 >
 > Last updated: **2026-08-05** (Sprint 11 SEO, Sitemap & RSS Feed implemented)
 
 ---
 
-## Sprint Status Overview
+## Sprint Overview
 
-| Sprint | Name | Status | Completed |
-|--------|------|--------|-----------|
-| Sprint 1 | Admin Authentication | ✅ Complete | — |
-| Sprint 2 | Admin Contact Messages | ✅ Complete | — |
-| Sprint 3 | Articles CMS | ✅ Complete | — |
-| Sprint 4 | Projects CMS + Availability Toggle | ✅ Complete w/ debt | 2026-08-05 |
-| Sprint 5 | Site Settings + Profile | ✅ Complete | 2026-08-05 |
-| Sprint 6 | Resume CMS | ✅ Complete | 2026-08-05 |
-| Sprint 7 | Case Studies CMS | ✅ Complete | 2026-08-05 |
-| Sprint 8 | Privacy-First Analytics | ✅ Complete | 2026-08-05 |
-| Sprint 9 | Newsletter Subscriber Management | ✅ Complete | 2026-08-05 |
-| Sprint 10 | Admin Dashboard Widgets | ✅ Complete | 2026-08-05 |
-| Sprint 11 | SEO, Sitemap & RSS Feed | ✅ Complete | 2026-08-05 |
-| Sprint 12 | Core Web Vitals & Performance | ⬜ Not started | — |
-| Sprint 13 | Accessibility & Mobile Polish | ⬜ Not started | — |
-| Sprint 14 | OG Image Generation | ⬜ Not started | — |
-| Sprint 15 | Contact Messages Enhancements | ⬜ Not started | — |
-| Sprint 16 | Background Task Queue | ⬜ Not started | — |
-| Sprint 17 | Observability (Logging + Metrics) | ⬜ Not started | — |
-| Sprint 18 | AI Contact Classification (LLM) | ⬜ Not started | — |
-| Sprint 19 | Ask Me Anything (RAG Chat) | ⬜ Not started | — |
-| Sprint 20 | GitHub Activity & Live Indicators | ⬜ Not started | — |
-| Sprint 21 | PDF Resume Generation | ⬜ Not started | — |
-| Sprint 22 | Full-Text Search | ⬜ Not started | — |
-| Sprint 23 | Internationalisation (i18n) Foundation | ⬜ Not started | — |
-| Sprint 24 | E2E Tests for Critical Paths | ⬜ Not started | — |
+| Sprint | Name | Category | Effort | Status | Completed |
+|--------|------|----------|--------|--------|-----------|
+| Sprint 1 | Admin Authentication | Security | — | ✅ Complete | — |
+| Sprint 2 | Admin Contact Messages | Content ops | — | ✅ Complete | — |
+| Sprint 3 | Articles CMS | Content | Large | ✅ Complete | — |
+| Sprint 4 | Projects CMS + Availability Toggle | Content | Large | ✅ Complete w/ debt | 2026-08-05 |
+| Sprint 5 | Site Settings + Profile | Content | Small | ✅ Complete | 2026-08-05 |
+| Sprint 6 | Resume CMS | Content | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 7 | Case Studies CMS | Content | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 8 | Privacy-First Analytics | Growth | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 9 | Newsletter Subscriber Management | Growth | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 10 | Admin Dashboard Widgets | Admin UX | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 11 | SEO, Sitemap & RSS Feed | Discoverability | Medium | ✅ Complete | 2026-08-05 |
+| Sprint 12 | Core Web Vitals & Performance | Quality | Medium | ⬜ Not started | — |
+| Sprint 13 | Accessibility & Mobile Polish | Quality | Medium | ⬜ Not started | — |
+| Sprint 14 | OG Image Generation | Discoverability | Small | ⬜ Not started | — |
+| Sprint 15 | Contact Messages Enhancements | Admin UX | Medium | ⬜ Not started | — |
+| Sprint 16 | Background Task Queue | Backend | Medium | ⬜ Not started | — |
+| Sprint 17 | Observability (Logging + Metrics) | Backend | Large | ⬜ Not started | — |
+| Sprint 18 | AI Contact Classification (LLM) | AI | Small | ⬜ Not started | — |
+| Sprint 19 | Ask Me Anything (RAG Chat) | AI | Large | ⬜ Not started | — |
+| Sprint 20 | GitHub Activity & Live Indicators | Credibility | Small | ⬜ Not started | — |
+| Sprint 21 | PDF Resume Generation | Content | Small | ⬜ Not started | — |
+| Sprint 22 | Full-Text Search | UX | Medium | ⬜ Not started | — |
+| Sprint 23 | Internationalisation (i18n) Foundation | Quality | Small | ⬜ Not started | — |
+| Sprint 24 | E2E Tests for Critical Paths | Quality | Medium | ⬜ Not started | — |
+
+---
+
+## Priority Order (recommended)
+
+```
+Immediate (highest ROI)    Sprints 3–5
+Content foundation          Sprints 6–7
+Growth                      Sprints 8–10
+Discoverability             Sprints 11, 14
+Quality + Performance       Sprints 12–13
+Admin polish                Sprint 15
+Backend excellence          Sprints 16–17
+AI features                 Sprints 18–19
+Credibility signals         Sprint 20
+Content tooling             Sprints 21–22
+Internationalisation        Sprint 23
+Test coverage               Sprint 24
+```
 
 ---
 
