@@ -31,6 +31,15 @@ class AbstractEmailService(Protocol):
         """Send a notification email about a new contact submission."""
         ...
 
+    async def send_newsletter_confirmation(
+        self,
+        *,
+        to_email: str,
+        confirm_url: str,
+    ) -> None:
+        """Send a double opt-in confirmation email to a new subscriber."""
+        ...
+
 
 class ConsoleEmailService:
     """
@@ -49,6 +58,18 @@ class ConsoleEmailService:
         # In development, log a preview of the message (truncated for safety)
         preview = contact.message[:100] + ("…" if len(contact.message) > 100 else "")
         logger.debug("[EMAIL] Message preview: %s", preview)
+
+    async def send_newsletter_confirmation(
+        self,
+        *,
+        to_email: str,
+        confirm_url: str,
+    ) -> None:
+        logger.info(
+            "[EMAIL] Newsletter confirmation — to=%r confirm_url=%s",
+            to_email,
+            confirm_url,
+        )
 
 
 def get_email_service() -> AbstractEmailService:

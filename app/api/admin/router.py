@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.admin.analytics import router as analytics_router
 from app.api.admin.articles import router as articles_router
+from app.api.admin.newsletter import router as newsletter_router
 from app.api.admin.auth import router as auth_router
 from app.api.admin.availability import router as availability_router
 from app.api.admin.case_studies import router as case_studies_router
@@ -76,5 +77,10 @@ _protected.include_router(
     analytics_router,
     prefix="/analytics",
     tags=["admin-analytics"],
+)
+_protected.include_router(
+    newsletter_router,
+    prefix="/newsletter",
+    tags=["admin-newsletter"],
 )
 admin_router.include_router(_protected)

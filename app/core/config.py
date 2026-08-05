@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     admin_login_lockout_threshold: int = 10
     admin_login_lockout_seconds: int = 1800  # 30 minutes
 
+    # ── Frontend ──────────────────────────────────────────────────────────────
+    # Used for building confirmation / unsubscribe links in emails.
+    site_url: str = "http://localhost:5173"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
