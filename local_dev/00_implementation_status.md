@@ -2,7 +2,7 @@
 
 > **How to use this file:** Update the status and date after each sprint or feature is fully implemented and verified. Use this as the starting point for every new Copilot session so work continues from the correct stage.
 >
-> Last updated: **2026-08-05** (Sprint 9 Newsletter Subscriber Management implemented)
+> Last updated: **2026-08-05** (Sprint 10 Admin Dashboard Widgets implemented)
 
 ---
 
@@ -19,7 +19,7 @@
 | Sprint 7 | Case Studies CMS | ✅ Complete | 2026-08-05 |
 | Sprint 8 | Privacy-First Analytics | ✅ Complete | 2026-08-05 |
 | Sprint 9 | Newsletter Subscriber Management | ✅ Complete | 2026-08-05 |
-| Sprint 10 | Admin Dashboard Widgets | ⏳ Not started | — |
+| Sprint 10 | Admin Dashboard Widgets | ✅ Complete | 2026-08-05 |
 
 ---
 
