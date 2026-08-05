@@ -2,7 +2,7 @@
 
 > **How to use this file:** Update the status and date after each sprint or feature is fully implemented and verified. Use this as the starting point for every new Copilot session so work continues from the correct stage.
 >
-> Last updated: **2026-08-05** (Sprint 10 Admin Dashboard Widgets implemented)
+> Last updated: **2026-08-05** (Sprint 11 SEO, Sitemap & RSS Feed implemented)
 
 ---
 
@@ -20,6 +20,7 @@
 | Sprint 8 | Privacy-First Analytics | ✅ Complete | 2026-08-05 |
 | Sprint 9 | Newsletter Subscriber Management | ✅ Complete | 2026-08-05 |
 | Sprint 10 | Admin Dashboard Widgets | ✅ Complete | 2026-08-05 |
+| Sprint 11 | SEO, Sitemap & RSS Feed | ✅ Complete | 2026-08-05 |
 
 ---
 
@@ -497,3 +498,36 @@
 - `setQueryData` for optimistic single-item updates after mutations
 - `keepPreviousData: true` on all paginated list queries
 - Sonner `toast.success` / `toast.error` on all admin mutations
+
+---
+
+## Sprint 11 — SEO, Sitemap & RSS Feed ✅ Complete
+
+**Goal:** Article pages show rich link previews when shared; sitemap and feeds are publicly accessible.
+
+### Backend — ✅ Fully complete
+- [x] `app/api/v1/endpoints/seo.py` — new endpoint file; no new DB tables
+  - `GET /api/v1/sitemap.xml` — dynamic XML sitemap: 7 static pages + all published articles + all published projects
+  - `GET /api/v1/feed.xml` — RSS 2.0 feed of the 20 most recent published articles (RFC 822 dates, Atom namespace for self-link)
+  - `GET /api/v1/feed.json` — JSON Feed 1.1 of the 20 most recent published articles
+- [x] `app/api/v1/router.py` — seo router wired in
+- [x] `tests/test_seo.py` — 19 tests: sitemap (7), RSS (6), JSON Feed (6) — all pass
+- [x] Fixed pre-existing Sprint 7 bugs (not part of Sprint 11 feature work):
+  - `app/services/case_study_service.py` — removed bogus `AuditAction` import; fixed `AuditRepository.write()` parameter names
+  - `app/api/admin/case_studies.py` — removed `_protected` inner-router (caused `FastAPIError: Prefix and path cannot be both empty`)
+
+### Frontend — ✅ Fully complete
+- [x] `src/hooks/use-seo.ts` — `useSEO()` hook: injects OG tags, Twitter Card, canonical `<link>`, and JSON-LD `<script>` via direct DOM manipulation; all injected nodes tagged `data-seo` and cleaned on unmount
+- [x] `src/pages/home-page.tsx` — `useSEO()` + `Person` JSON-LD schema
+- [x] `src/pages/article-detail-page.tsx` — `useSEO()` with `og:type=article`, `Article` JSON-LD, `BreadcrumbList` JSON-LD
+- [x] `src/pages/project-detail-page.tsx` — `useSEO()` + `BreadcrumbList` JSON-LD on both coming-soon and full case-study variants
+- [x] `src/pages/about-page.tsx`, `blog-page.tsx`, `projects-page.tsx`, `contact-page.tsx` — canonical + OG description + Twitter Card
+- [x] `index.html` — `<link rel="alternate" type="application/rss+xml">` + `<link rel="alternate" type="application/feed+json">` autodiscovery
+
+### Design decisions recorded
+- No Helmet or react-helmet-async added — `useSEO` uses direct DOM manipulation identical to the existing `usePageTitle` pattern; avoids a new dependency
+- All injected `<meta>` / `<link>` / `<script>` nodes carry `data-seo="1"` for clean bulk-removal on unmount
+- JSON-LD for article detail includes both `Article` schema and `BreadcrumbList` as separate objects in an array
+- Feed endpoints do not appear in the FastAPI OpenAPI schema (`include_in_schema=False`)
+- `_FEED_LIMIT = 20` — protects against large payloads; configurable constant at the top of `seo.py`
+
