@@ -82,6 +82,69 @@ from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
 BASE = "/admin/api/contact-messages"
 
 
+@pytest.mark.parametrize("term", ["%", "_", "/", "O'Reilly"])
+async def test_search_matches_literal_characters(admin_client, db_session, term):
+    await _login(admin_client)
+    wanted = await _seed_message(db_session, subject=f"Question about {term}")
+    await _seed_message(db_session, subject="Unrelated question")
+    response = await admin_client.get(BASE, params={"search": term})
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["id"] == str(wanted.id)
+
+
+async def test_contact_responses_are_not_cacheable(admin_client, db_session):
+    await _login(admin_client)
+    message = await _seed_message(db_session)
+    for path in (BASE, f"{BASE}/{message.id}"):
+        response = await admin_client.get(path)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("sort", ["created_at_asc", "created_at_desc"])
+async def test_pagination_breaks_timestamp_ties_by_id(admin_client, db_session, sort):
+    await _login(admin_client)
+    messages = [await _seed_message(db_session) for _ in range(3)]
+    timestamp = datetime(2026, 1, 1, tzinfo=UTC)
+    for message in messages:
+        message.created_at = timestamp
+    await db_session.commit()
+    ids = []
+    for page in range(1, 4):
+        response = await admin_client.get(BASE, params={"page": page, "page_size": 1, "sort": sort})
+        assert response.status_code == 200
+        ids.append(response.json()["items"][0]["id"])
+    assert ids == sorted((str(m.id) for m in messages), reverse=sort.endswith("desc"))
+
+
+@pytest.mark.parametrize(
+    "operation", ["mark_read", "mark_unread", "archive_message", "delete_message"]
+)
+async def test_audit_failure_does_not_persist_mutation(db_session, monkeypatch, operation):
+    from sqlalchemy import select
+
+    from app.services.admin_contact_service import AdminContactService
+
+    message = await _seed_message(db_session)
+    message_id = message.id
+
+    async def fail_audit(*args, **kwargs):
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr(AuditRepository, "write", fail_audit)
+    with pytest.raises(RuntimeError, match="audit unavailable"):
+        await getattr(AdminContactService(db_session), operation)(
+            message_id, actor=TEST_ADMIN_EMAIL, ip_address=None
+        )
+    # Request-scoped session close rolls back an uncommitted transaction.
+    await db_session.rollback()
+    persisted = (
+        await db_session.execute(select(ContactMessage).where(ContactMessage.id == message_id))
+    ).scalar_one()
+    assert persisted.status == ContactStatus.UNREAD
+
+
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
 

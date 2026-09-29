@@ -42,6 +42,7 @@ from app.services.admin_contact_service import AdminContactService
 
 logger = logging.getLogger(__name__)
 
+
 router = APIRouter()
 
 # ── Sort literal type ─────────────────────────────────────────────────────────
@@ -235,8 +236,8 @@ async def archive_contact_message(
     """
     Archive a contact message.
 
-    Archived messages are excluded from the default list view (use
-    status=archived to retrieve them).  This is the recommended alternative
+    Archived messages remain visible under All statuses (use
+    status=archived to retrieve only archived messages).  This is the recommended alternative
     to deletion for messages that should be retained.
     """
     try:

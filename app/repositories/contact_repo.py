@@ -103,12 +103,13 @@ class ContactRepository:
         if search:
             # Parameterised ILIKE — SQLAlchemy passes this as a bound parameter,
             # preventing SQL injection regardless of the search string content.
-            pattern = f"%{search}%"
+            escaped = search.replace("/", "//").replace("%", "/%").replace("_", "/_")
+            pattern = f"%{escaped}%"
             base_stmt = base_stmt.where(
                 or_(
-                    ContactMessage.name.ilike(pattern),
-                    ContactMessage.email.ilike(pattern),
-                    ContactMessage.subject.ilike(pattern),
+                    ContactMessage.name.ilike(pattern, escape="/"),
+                    ContactMessage.email.ilike(pattern, escape="/"),
+                    ContactMessage.subject.ilike(pattern, escape="/"),
                 )
             )
 
@@ -120,17 +121,19 @@ class ContactRepository:
         order_col = (
             ContactMessage.created_at.desc() if sort_desc else ContactMessage.created_at.asc()
         )
-        page_stmt = base_stmt.order_by(order_col).offset((page - 1) * page_size).limit(page_size)
+        id_order = ContactMessage.id.desc() if sort_desc else ContactMessage.id.asc()
+        page_stmt = (
+            base_stmt.order_by(order_col, id_order).offset((page - 1) * page_size).limit(page_size)
+        )
 
         result = await self._session.execute(page_stmt)
         items = list(result.scalars().all())
 
         logger.debug(
-            "list_admin page=%d page_size=%d status=%s search=%r → %d/%d",
+            "list_admin page=%d page_size=%d status=%s → %d/%d",
             page,
             page_size,
             status,
-            search,
             len(items),
             total,
         )

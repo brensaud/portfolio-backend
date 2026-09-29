@@ -193,7 +193,7 @@ class AdminContactService:
         actor: str,
         ip_address: str | None,
     ) -> AdminContactMessageDetail:
-        """Archive a message.  Archived messages are hidden from the default list view."""
+        """Archive a message; it remains accessible via All statuses or the archive filter."""
         return await self._mutate_status(
             message_id,
             new_status=ContactStatus.ARCHIVED,
