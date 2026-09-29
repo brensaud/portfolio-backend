@@ -23,9 +23,11 @@ from __future__ import annotations
 
 import logging
 import uuid
+from typing import Any
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.models.project import Project, ProjectStatus
 
@@ -58,7 +60,7 @@ class ProjectRepository:
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
         items_stmt = (
-            base.order_by(Project.display_order.asc(), Project.created_at.desc())
+            base.order_by(Project.display_order.asc(), Project.created_at.desc(), Project.id.asc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -93,34 +95,38 @@ class ProjectRepository:
             base = base.where(Project.status == status)
 
         if search:
-            pattern = f"%{search}%"
+            escaped = search.replace("/", "//").replace("%", "/%").replace("_", "/_")
+            pattern = f"%{escaped}%"
             base = base.where(
                 or_(
-                    Project.title.ilike(pattern),
-                    Project.description.ilike(pattern),
+                    Project.title.ilike(pattern, escape="/"),
+                    Project.description.ilike(pattern, escape="/"),
                 )
             )
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
-        order_col = {
+        order_columns: dict[str, ColumnElement[Any]] = {
             "display_order_asc": Project.display_order.asc(),
             "created_at_desc": Project.created_at.desc(),
             "created_at_asc": Project.created_at.asc(),
-        }.get(sort_by, Project.display_order.asc())
+        }
+        order_col = order_columns.get(sort_by, Project.display_order.asc())
 
         items_stmt = (
-            base.order_by(order_col, Project.created_at.desc())
+            base.order_by(order_col, Project.created_at.desc(), Project.id.asc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
         result = await self._session.execute(items_stmt)
         return list(result.scalars().all()), total
 
-    async def get_by_id(self, project_id: uuid.UUID) -> Project | None:
+    async def get_by_id(self, project_id: uuid.UUID, *, for_update: bool = False) -> Project | None:
         """Return a single project by primary key, or None."""
         stmt = select(Project).where(Project.id == project_id)
+        if for_update:
+            stmt = stmt.with_for_update()
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -184,12 +190,15 @@ class ProjectRepository:
         links: list[dict] | None = None,
         thumbnail_url: str | None = None,
         _clear_thumbnail: bool = False,
+        _clear_subtitle: bool = False,
     ) -> Project:
         """Apply field-level updates. Does NOT commit."""
         if title is not None:
             project.title = title
         if subtitle is not None:
             project.subtitle = subtitle
+        elif _clear_subtitle:
+            project.subtitle = None
         if description is not None:
             project.description = description
         if category is not None:

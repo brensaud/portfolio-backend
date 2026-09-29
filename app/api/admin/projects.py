@@ -38,9 +38,11 @@ from app.schemas.admin.project import (
     ProjectUpdate,
 )
 from app.schemas.errors import ErrorResponse
-from app.services.admin_project_service import AdminProjectService
+from app.services.admin_project_service import AdminProjectService, ProjectSlugConflict
 
 logger = logging.getLogger(__name__)
+
+
 router = APIRouter()
 
 AdminSort = Literal["display_order_asc", "created_at_desc", "created_at_asc"]
@@ -51,9 +53,8 @@ _UNAUTH: _Responses = {401: {"model": ErrorResponse, "description": "Authenticat
 
 
 def _client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
+    # The ASGI server resolves forwarded addresses only for configured trusted proxies.
+    # Reading the raw header here would let clients forge audit attribution.
     return request.client.host if request.client else None
 
 
@@ -97,7 +98,7 @@ async def list_projects(
     response_model=AdminProjectDetail,
     status_code=status.HTTP_201_CREATED,
     summary="Create draft project",
-    responses={**_UNAUTH},
+    responses={**_UNAUTH, 409: {"model": ErrorResponse, "description": "Slug conflict; retry"}},
 )
 async def create_project(
     payload: ProjectCreate,
@@ -105,11 +106,14 @@ async def create_project(
     service: AdminProjectService = Depends(_get_service),
     admin: str = Depends(get_current_admin),
 ) -> AdminProjectDetail:
-    return await service.create_project(
-        payload,
-        actor=admin,
-        ip_address=_client_ip(request),
-    )
+    try:
+        return await service.create_project(
+            payload,
+            actor=admin,
+            ip_address=_client_ip(request),
+        )
+    except ProjectSlugConflict as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
 
 
 # ── Reorder (before {id} route to avoid ambiguity) ───────────────────────────

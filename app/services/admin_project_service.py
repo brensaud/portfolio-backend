@@ -25,8 +25,10 @@ from __future__ import annotations
 import logging
 import math
 import re
+import unicodedata
 import uuid
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.project import ProjectStatus
@@ -55,12 +57,16 @@ _ACTION_DELETED = "admin.project.deleted"
 _RESOURCE_TYPE = "project"
 
 
+class ProjectSlugConflict(ValueError):
+    """A concurrent create claimed the generated slug; the client can retry."""
+
+
 def _slugify(text: str) -> str:
-    slug = text.lower().strip()
+    slug = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower().strip()
     slug = re.sub(r"[^\w\s-]", "", slug)
     slug = re.sub(r"[\s_-]+", "-", slug)
     slug = re.sub(r"^-+|-+$", "", slug)
-    return slug[:200]
+    return slug[:200].strip("-") or "project"
 
 
 class AdminProjectService:
@@ -120,18 +126,26 @@ class AdminProjectService:
 
         links_dicts = [lnk.model_dump() for lnk in data.links]
 
-        project = await self._repo.create(
-            slug=slug,
-            title=data.title,
-            subtitle=data.subtitle,
-            description=data.description,
-            category=data.category,
-            tech_stack=data.tech_stack,
-            is_featured=data.is_featured,
-            display_order=data.display_order,
-            links=links_dicts,
-            thumbnail_url=data.thumbnail_url,
-        )
+        try:
+            project = await self._repo.create(
+                slug=slug,
+                title=data.title,
+                subtitle=data.subtitle,
+                description=data.description,
+                category=data.category,
+                tech_stack=data.tech_stack,
+                is_featured=data.is_featured,
+                display_order=data.display_order,
+                links=links_dicts,
+                thumbnail_url=data.thumbnail_url,
+            )
+        except IntegrityError:
+            await self._session.rollback()
+            if await self._repo.slug_exists(slug):
+                raise ProjectSlugConflict(
+                    "A project claimed this slug. Please retry saving."
+                ) from None
+            raise
 
         await self._audit.write(
             action=_ACTION_CREATED,
@@ -157,7 +171,7 @@ class AdminProjectService:
         ip_address: str | None,
     ) -> AdminProjectDetail:
         """Update editable fields. Raises LookupError if not found."""
-        project = await self._repo.get_by_id(project_id)
+        project = await self._repo.get_by_id(project_id, for_update=True)
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
 
@@ -174,7 +188,9 @@ class AdminProjectService:
             display_order=data.display_order,
             links=links_dicts,
             thumbnail_url=data.thumbnail_url,
-            _clear_thumbnail=data.clear_thumbnail,
+            _clear_thumbnail=data.clear_thumbnail
+            or ("thumbnail_url" in data.model_fields_set and data.thumbnail_url is None),
+            _clear_subtitle="subtitle" in data.model_fields_set and data.subtitle is None,
         )
 
         await self._audit.write(
@@ -182,7 +198,7 @@ class AdminProjectService:
             actor=actor,
             resource_type=_RESOURCE_TYPE,
             resource_id=str(project_id),
-            metadata={"status": project.status},
+            metadata={"status": project.status, "fields": sorted(data.model_fields_set)},
             ip_address=ip_address,
         )
         await self._session.commit()
@@ -206,7 +222,7 @@ class AdminProjectService:
             LookupError — not found.
             ValueError  — missing required fields (title, description, category).
         """
-        project = await self._repo.get_by_id(project_id)
+        project = await self._repo.get_by_id(project_id, for_update=True)
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
 
@@ -217,7 +233,7 @@ class AdminProjectService:
                 ("description", project.description),
                 ("category", project.category),
             ]
-            if not value
+            if not value or not value.strip()
         ]
         if missing:
             raise ValueError(f"Cannot publish: missing required fields: {', '.join(missing)}")
@@ -279,7 +295,7 @@ class AdminProjectService:
         actor: str,
         ip_address: str | None,
     ) -> AdminProjectDetail:
-        project = await self._repo.get_by_id(project_id)
+        project = await self._repo.get_by_id(project_id, for_update=True)
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
         previous = project.status
@@ -306,7 +322,7 @@ class AdminProjectService:
         ip_address: str | None,
     ) -> AdminProjectDetail:
         """Toggle is_featured. Multiple projects may be featured simultaneously."""
-        project = await self._repo.get_by_id(project_id)
+        project = await self._repo.get_by_id(project_id, for_update=True)
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
 
@@ -346,8 +362,8 @@ class AdminProjectService:
             ValueError — one or more IDs do not exist.
         """
         # Validate all IDs exist before writing anything
-        for item in data.items:
-            exists = await self._repo.get_by_id(item.id)
+        for item in sorted(data.items, key=lambda item: item.id):
+            exists = await self._repo.get_by_id(item.id, for_update=True)
             if exists is None:
                 raise ValueError(f"Project {item.id} not found.")
 
@@ -376,7 +392,7 @@ class AdminProjectService:
         ip_address: str | None,
     ) -> None:
         """Hard-delete. Audit log is written before deletion in the same transaction."""
-        project = await self._repo.get_by_id(project_id)
+        project = await self._repo.get_by_id(project_id, for_update=True)
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
 
