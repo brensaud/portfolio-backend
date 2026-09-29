@@ -47,7 +47,7 @@ AdminSort = Literal["display_order_asc", "created_at_desc", "created_at_asc"]
 
 _Responses = dict[int | str, dict[str, Any]]
 _NOT_FOUND: _Responses = {404: {"model": ErrorResponse, "description": "Project not found"}}
-_UNAUTH:    _Responses = {401: {"model": ErrorResponse, "description": "Authentication required"}}
+_UNAUTH: _Responses = {401: {"model": ErrorResponse, "description": "Authentication required"}}
 
 
 def _client_ip(request: Request) -> str | None:
@@ -191,8 +191,11 @@ async def update_project(
     "/{project_id}/publish",
     response_model=AdminProjectDetail,
     summary="Publish project",
-    responses={**_UNAUTH, **_NOT_FOUND,
-               422: {"model": ErrorResponse, "description": "Missing required fields"}},
+    responses={
+        **_UNAUTH,
+        **_NOT_FOUND,
+        422: {"model": ErrorResponse, "description": "Missing required fields"},
+    },
 )
 async def publish_project(
     project_id: uuid.UUID,

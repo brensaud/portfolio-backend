@@ -10,24 +10,23 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.availability import Availability
-from app.repositories.availability_repo import AvailabilityRepository
 from app.repositories.audit_repo import AuditRepository
-from app.schemas.availability import AvailabilityPublic
+from app.repositories.availability_repo import AvailabilityRepository
 from app.schemas.admin.availability import AdminAvailabilityOut, AvailabilityUpdate
+from app.schemas.availability import AvailabilityPublic
 
 logger = logging.getLogger(__name__)
 
 _ACTION_UPDATED = "admin.availability.updated"
-_RESOURCE_TYPE  = "availability"
-_SINGLETON_ID   = "1"
+_RESOURCE_TYPE = "availability"
+_SINGLETON_ID = "1"
 
 
 class AvailabilityService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-        self._repo    = AvailabilityRepository(session)
-        self._audit   = AuditRepository(session)
+        self._repo = AvailabilityRepository(session)
+        self._audit = AuditRepository(session)
 
     async def get_public(self) -> AvailabilityPublic:
         """Return the current availability as a public schema."""

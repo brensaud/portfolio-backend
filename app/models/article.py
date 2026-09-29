@@ -33,9 +33,9 @@ from app.models.types import StringArray
 
 
 class ArticleStatus(StrEnum):
-    DRAFT     = "draft"
+    DRAFT = "draft"
     PUBLISHED = "published"
-    ARCHIVED  = "archived"
+    ARCHIVED = "archived"
 
 
 class Article(Base):

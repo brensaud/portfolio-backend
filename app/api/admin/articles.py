@@ -44,7 +44,7 @@ SortOrder = Literal["created_at_desc", "created_at_asc", "published_at_desc"]
 
 _Responses = dict[int | str, dict[str, Any]]
 _NOT_FOUND: _Responses = {404: {"model": ErrorResponse, "description": "Article not found"}}
-_UNAUTH:    _Responses = {401: {"model": ErrorResponse, "description": "Authentication required"}}
+_UNAUTH: _Responses = {401: {"model": ErrorResponse, "description": "Authentication required"}}
 
 
 def _client_ip(request: Request) -> str | None:
@@ -165,8 +165,11 @@ async def update_article(
     "/{article_id}/publish",
     response_model=AdminArticleDetail,
     summary="Publish article",
-    responses={**_UNAUTH, **_NOT_FOUND,
-               422: {"model": ErrorResponse, "description": "Missing required fields"}},
+    responses={
+        **_UNAUTH,
+        **_NOT_FOUND,
+        422: {"model": ErrorResponse, "description": "Missing required fields"},
+    },
 )
 async def publish_article(
     article_id: uuid.UUID,

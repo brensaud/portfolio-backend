@@ -32,13 +32,13 @@ _PROFILE_FIELDS = (
 
 # Safe defaults so the public endpoint always returns valid data.
 _DEFAULTS: dict[str, str | None] = {
-    "name":           "Bren Saud",
-    "role":           "Python Backend Engineer",
-    "tagline":        "Building production-grade backend systems and AI products.",
-    "bio":            None,
-    "github":         "https://github.com/brensaud",
-    "linkedin":       None,
-    "email":          None,
+    "name": "Bren Saud",
+    "role": "Python Backend Engineer",
+    "tagline": "Building production-grade backend systems and AI products.",
+    "bio": None,
+    "github": "https://github.com/brensaud",
+    "linkedin": None,
+    "email": None,
     "twitter_handle": None,
 }
 

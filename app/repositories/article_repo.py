@@ -51,10 +51,7 @@ class ArticleRepository:
         Security: status=published is always enforced here — cannot be
         bypassed by any caller. Draft and archived articles are never returned.
         """
-        base = (
-            select(Article)
-            .where(Article.status == ArticleStatus.PUBLISHED)
-        )
+        base = select(Article).where(Article.status == ArticleStatus.PUBLISHED)
 
         if category is not None:
             base = base.where(Article.category == category)
@@ -65,8 +62,7 @@ class ArticleRepository:
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
         items_stmt = (
-            base
-            .order_by(Article.published_at.desc())
+            base.order_by(Article.published_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -125,16 +121,11 @@ class ArticleRepository:
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
         order_col = {
-            "created_at_asc":    Article.created_at.asc(),
+            "created_at_asc": Article.created_at.asc(),
             "published_at_desc": Article.published_at.desc().nulls_last(),
         }.get(sort_by, Article.created_at.desc())
 
-        items_stmt = (
-            base
-            .order_by(order_col)
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
+        items_stmt = base.order_by(order_col).offset((page - 1) * page_size).limit(page_size)
         result = await self._session.execute(items_stmt)
         return list(result.scalars().all()), total
 

@@ -45,6 +45,7 @@ def _get_service(db: AsyncSession = Depends(get_db)) -> CaseStudyService:
 
 # ── list / create ─────────────────────────────────────────────────────────────
 
+
 @router.get(
     "",
     response_model=list[AdminCaseStudyOut],
@@ -80,6 +81,7 @@ async def create_case_study(
 
 
 # ── single item ───────────────────────────────────────────────────────────────
+
 
 @router.get(
     "/{id}",

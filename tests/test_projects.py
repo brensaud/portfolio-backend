@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.project import Project, ProjectStatus
 
-PUBLIC_LIST   = "/api/v1/projects"
+PUBLIC_LIST = "/api/v1/projects"
 PUBLIC_DETAIL = "/api/v1/projects/{slug}"
 
 
@@ -61,9 +61,7 @@ async def test_list_empty_when_no_projects(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_returns_only_published(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_returns_only_published(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="pub", status=ProjectStatus.PUBLISHED)
     await _seed(db_session, slug="dra", status=ProjectStatus.DRAFT)
     await _seed(db_session, slug="arc", status=ProjectStatus.ARCHIVED)
@@ -75,11 +73,9 @@ async def test_list_returns_only_published(
 
 
 @pytest.mark.asyncio
-async def test_list_ordered_by_display_order(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_ordered_by_display_order(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="b", display_order=10, status=ProjectStatus.PUBLISHED)
-    await _seed(db_session, slug="a", display_order=1,  status=ProjectStatus.PUBLISHED)
+    await _seed(db_session, slug="a", display_order=1, status=ProjectStatus.PUBLISHED)
     await _seed(db_session, slug="c", display_order=20, status=ProjectStatus.PUBLISHED)
 
     resp = await client.get(PUBLIC_LIST)
@@ -88,11 +84,9 @@ async def test_list_ordered_by_display_order(
 
 
 @pytest.mark.asyncio
-async def test_list_filter_by_category(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_filter_by_category(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="be", category="Backend", status=ProjectStatus.PUBLISHED)
-    await _seed(db_session, slug="ai", category="AI",      status=ProjectStatus.PUBLISHED)
+    await _seed(db_session, slug="ai", category="AI", status=ProjectStatus.PUBLISHED)
 
     resp = await client.get(PUBLIC_LIST, params={"category": "AI"})
     body = resp.json()
@@ -101,10 +95,8 @@ async def test_list_filter_by_category(
 
 
 @pytest.mark.asyncio
-async def test_list_filter_by_featured(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
-    await _seed(db_session, slug="f1", featured=True,  status=ProjectStatus.PUBLISHED)
+async def test_list_filter_by_featured(client: AsyncClient, db_session: AsyncSession) -> None:
+    await _seed(db_session, slug="f1", featured=True, status=ProjectStatus.PUBLISHED)
     await _seed(db_session, slug="f2", featured=False, status=ProjectStatus.PUBLISHED)
 
     resp = await client.get(PUBLIC_LIST, params={"featured": "true"})
@@ -114,9 +106,7 @@ async def test_list_filter_by_featured(
 
 
 @pytest.mark.asyncio
-async def test_list_pagination(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_pagination(client: AsyncClient, db_session: AsyncSession) -> None:
     for i in range(5):
         await _seed(
             db_session,
@@ -133,9 +123,7 @@ async def test_list_pagination(
 
 
 @pytest.mark.asyncio
-async def test_list_response_shape(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_response_shape(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session)
     body = resp.json() if (resp := await client.get(PUBLIC_LIST)) else None
     assert resp.status_code == 200
@@ -152,9 +140,7 @@ async def test_list_response_shape(
 
 
 @pytest.mark.asyncio
-async def test_get_by_slug_returns_200(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_get_by_slug_returns_200(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="my-project")
     resp = await client.get(PUBLIC_DETAIL.format(slug="my-project"))
     assert resp.status_code == 200
@@ -168,18 +154,14 @@ async def test_get_by_slug_not_found_returns_404(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_draft_returns_404(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_get_draft_returns_404(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="draft-proj", status=ProjectStatus.DRAFT)
     resp = await client.get(PUBLIC_DETAIL.format(slug="draft-proj"))
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_get_archived_returns_404(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_get_archived_returns_404(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="arc-proj", status=ProjectStatus.ARCHIVED)
     resp = await client.get(PUBLIC_DETAIL.format(slug="arc-proj"))
     assert resp.status_code == 404

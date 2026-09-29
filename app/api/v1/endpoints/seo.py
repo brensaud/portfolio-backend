@@ -33,7 +33,7 @@ _FEED_LIMIT = 20
 
 # Static pages that are always included in the sitemap.
 _STATIC_PAGES: list[tuple[str, str]] = [
-    ("", "1.0"),       # home
+    ("", "1.0"),  # home
     ("/about", "0.8"),
     ("/work", "0.8"),
     ("/writing", "0.8"),
@@ -85,7 +85,7 @@ def _sitemap_url(loc: str, lastmod: str | None, priority: str) -> str:
 
 @router.get("/sitemap.xml", include_in_schema=False)
 async def sitemap_xml(db: AsyncSession = Depends(get_db)) -> Response:
-    """Dynamic XML sitemap including static pages, all published articles, and all published projects."""
+    """Dynamic XML sitemap for static pages and published articles/projects."""
     base = settings.site_url.rstrip("/")
 
     articles_stmt = (
@@ -144,7 +144,7 @@ async def rss_feed(db: AsyncSession = Depends(get_db)) -> Response:
             f"      <link>{html.escape(link)}</link>\n"
             f"      <description>{html.escape(a.summary)}</description>\n"
             f"      <pubDate>{_to_rfc822(a.published_at)}</pubDate>\n"
-            f"      <guid isPermaLink=\"true\">{html.escape(link)}</guid>\n"
+            f'      <guid isPermaLink="true">{html.escape(link)}</guid>\n'
             f"      <category>{html.escape(a.category)}</category>\n"
             "    </item>\n"
         )
@@ -155,12 +155,13 @@ async def rss_feed(db: AsyncSession = Depends(get_db)) -> Response:
         "  <channel>\n"
         f"    <title>{html.escape('Bren Saud — Writing')}</title>\n"
         f"    <link>{html.escape(base)}</link>\n"
-        f"    <description>{html.escape('Engineering articles on Python, FastAPI, distributed systems, and AI.')}</description>\n"
+        "    <description>"
+        f"{html.escape('Engineering articles on Python, FastAPI, distributed systems, and AI.')}"
+        "</description>\n"
         f"    <language>en-us</language>\n"
         f"    <lastBuildDate>{_now_rfc822()}</lastBuildDate>\n"
-        f"    <atom:link href=\"{html.escape(f'{base}/api/v1/feed.xml')}\" rel=\"self\" type=\"application/rss+xml\" />\n"
-        + "".join(items)
-        + "  </channel>\n"
+        f'    <atom:link href="{html.escape(f"{base}/api/v1/feed.xml")}" '
+        'rel="self" type="application/rss+xml" />\n' + "".join(items) + "  </channel>\n"
         "</rss>"
     )
     return Response(content=feed, media_type="application/rss+xml")

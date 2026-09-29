@@ -35,6 +35,7 @@ class ResumeProfileUpdate(BaseModel):
     summary_paragraphs: list[str] = Field(default_factory=list)
     pdf_url: str | None = Field(default=None, max_length=500)
 
+
 # ── Experience ────────────────────────────────────────────────────────────────
 
 
@@ -67,6 +68,7 @@ class ResumeExperienceUpdate(BaseModel):
     period: str = Field(min_length=1, max_length=100)
     highlights: list[str] = Field(default_factory=list)
 
+
 # ── Skill groups ──────────────────────────────────────────────────────────────
 
 
@@ -92,6 +94,7 @@ class ResumeSkillGroupUpdate(BaseModel):
 
     group_name: str = Field(min_length=1, max_length=100)
     skills: list[str] = Field(default_factory=list)
+
 
 # ── Education ─────────────────────────────────────────────────────────────────
 
@@ -125,6 +128,7 @@ class ResumeEducationUpdate(BaseModel):
     status: CredentialStatus
     notes: str | None = None
 
+
 # ── Certifications ────────────────────────────────────────────────────────────
 
 
@@ -153,6 +157,7 @@ class ResumeCertificationUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     provider: str = Field(min_length=1, max_length=200)
     status: CredentialStatus
+
 
 # ── Full admin resume response ────────────────────────────────────────────────
 

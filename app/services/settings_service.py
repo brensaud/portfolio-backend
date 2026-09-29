@@ -18,15 +18,15 @@ from app.schemas.settings import ProfilePublic
 logger = logging.getLogger(__name__)
 
 _ACTION_UPDATED = "admin.settings.profile.updated"
-_RESOURCE_TYPE  = "site_settings"
-_RESOURCE_ID    = "profile"
+_RESOURCE_TYPE = "site_settings"
+_RESOURCE_ID = "profile"
 
 
 class SettingsService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-        self._repo    = SettingsRepository(session)
-        self._audit   = AuditRepository(session)
+        self._repo = SettingsRepository(session)
+        self._audit = AuditRepository(session)
 
     async def get_public(self) -> ProfilePublic:
         """Return the current profile as a public schema."""

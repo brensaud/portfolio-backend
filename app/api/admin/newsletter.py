@@ -37,10 +37,10 @@ def _get_service(
     summary="List newsletter subscribers",
 )
 async def list_subscribers(
-    page:      int = Query(default=1, ge=1),
+    page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
-    search:    str | None = Query(default=None),
-    status:    str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    status: str | None = Query(default=None),
     service: NewsletterService = Depends(_get_service),
 ) -> AdminSubscribersPage:
     return await service.list_subscribers(

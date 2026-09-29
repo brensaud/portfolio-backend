@@ -29,7 +29,7 @@ from app.db.base import Base
 
 
 class CaseStudyStatus(StrEnum):
-    DRAFT     = "draft"
+    DRAFT = "draft"
     PUBLISHED = "published"
 
 

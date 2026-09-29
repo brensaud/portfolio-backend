@@ -67,11 +67,7 @@ class AuditRepository:
         actor: str | None = None,
     ) -> list[AdminAuditLog]:
         """Return the most recent audit log entries, newest first."""
-        stmt = (
-            select(AdminAuditLog)
-            .order_by(AdminAuditLog.created_at.desc())
-            .limit(limit)
-        )
+        stmt = select(AdminAuditLog).order_by(AdminAuditLog.created_at.desc()).limit(limit)
         if actor is not None:
             stmt = stmt.where(AdminAuditLog.actor == actor)
         result = await self._session.execute(stmt)

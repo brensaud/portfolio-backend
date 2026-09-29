@@ -49,7 +49,9 @@ logger = logging.getLogger(__name__)
 
 _PROFILE_ID = 1
 
-_DEFAULT_HEADLINE = "Python backend engineer focused on FastAPI, AI SaaS, and production-grade systems."
+_DEFAULT_HEADLINE = (
+    "Python backend engineer focused on FastAPI, AI SaaS, and production-grade systems."
+)
 _DEFAULT_PARAGRAPHS: list[str] = []
 
 

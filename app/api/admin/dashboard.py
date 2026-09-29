@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import APIRouter, Depends
 
 from app.db.session import get_db
 from app.models.article import Article, ArticleStatus
@@ -35,9 +35,7 @@ async def get_dashboard_summary(
     ).scalar_one() or 0
 
     # ── Article counts ────────────────────────────────────────────────────────
-    total_articles = (
-        await db.execute(select(func.count(Article.id)))
-    ).scalar_one() or 0
+    total_articles = (await db.execute(select(func.count(Article.id)))).scalar_one() or 0
 
     published_articles = (
         await db.execute(
@@ -79,12 +77,14 @@ async def get_dashboard_summary(
 
     # ── Recent audit log (last 10 entries) ───────────────────────────────────
     audit_rows = (
-        await db.execute(
-            select(AdminAuditLog)
-            .order_by(AdminAuditLog.created_at.desc())
-            .limit(10)
+        (
+            await db.execute(
+                select(AdminAuditLog).order_by(AdminAuditLog.created_at.desc()).limit(10)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     recent_activity = [
         AuditLogEntry(

@@ -4,7 +4,19 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import analytics, articles, availability, case_studies, contact, health, newsletter, projects, resume, seo, settings
+from app.api.v1.endpoints import (
+    analytics,
+    articles,
+    availability,
+    case_studies,
+    contact,
+    health,
+    newsletter,
+    projects,
+    resume,
+    seo,
+    settings,
+)
 
 router = APIRouter()
 

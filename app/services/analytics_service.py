@@ -5,7 +5,6 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.analytics_repo import PageViewRepository
-from app.schemas.analytics import PageViewCreate
 from app.schemas.admin.analytics import (
     AnalyticsCountriesOut,
     AnalyticsPagesOut,
@@ -16,6 +15,7 @@ from app.schemas.admin.analytics import (
     PageBreakdown,
     ReferrerBreakdown,
 )
+from app.schemas.analytics import PageViewCreate
 
 _VALID_PERIODS = {"7d", "30d", "all"}
 

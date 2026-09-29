@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import desc, func, select, text
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.page_view import PageView
-
 
 _DEDUP_WINDOW_MINUTES = 30
 
@@ -29,13 +28,15 @@ class PageViewRepository:
         country: str | None,
     ) -> PageView | None:
         """Insert a page view, skipping if the same session saw this path recently."""
-        cutoff = datetime.now(tz=timezone.utc) - timedelta(minutes=_DEDUP_WINDOW_MINUTES)
+        cutoff = datetime.now(tz=UTC) - timedelta(minutes=_DEDUP_WINDOW_MINUTES)
         existing = await self._db.execute(
-            select(PageView.id).where(
+            select(PageView.id)
+            .where(
                 PageView.session_id == session_id,
                 PageView.path == path,
                 PageView.created_at >= cutoff,
-            ).limit(1)
+            )
+            .limit(1)
         )
         if existing.scalar_one_or_none() is not None:
             return None  # duplicate within dedup window
@@ -56,9 +57,9 @@ class PageViewRepository:
     def _since(self, period: str) -> datetime | None:
         """Convert a period string to an absolute UTC cutoff (or None for all time)."""
         if period == "7d":
-            return datetime.now(tz=timezone.utc) - timedelta(days=7)
+            return datetime.now(tz=UTC) - timedelta(days=7)
         if period == "30d":
-            return datetime.now(tz=timezone.utc) - timedelta(days=30)
+            return datetime.now(tz=UTC) - timedelta(days=30)
         return None  # all time
 
     async def total_views(self, period: str) -> int:
@@ -120,7 +121,7 @@ class PageViewRepository:
 
     async def daily_views(self, period: str) -> list[dict]:
         """Return views per calendar day for the given period (ascending)."""
-        cutoff = self._since(period) or (datetime.now(tz=timezone.utc) - timedelta(days=30))
+        cutoff = self._since(period) or (datetime.now(tz=UTC) - timedelta(days=30))
         # func.date() works on both PostgreSQL and SQLite
         q = (
             select(

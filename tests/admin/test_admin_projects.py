@@ -6,9 +6,8 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_log import AdminAuditLog
 from app.models.project import Project, ProjectStatus
@@ -86,9 +85,7 @@ async def test_create_requires_auth(admin_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_returns_201(
-    admin_client: AsyncClient, admin_settings: None
-) -> None:
+async def test_create_returns_201(admin_client: AsyncClient, admin_settings: None) -> None:
     await _login(admin_client)
     resp = await admin_client.post(BASE, json=_VALID_CREATE)
     assert resp.status_code == 201
@@ -188,7 +185,7 @@ async def test_list_search(
     admin_client: AsyncClient, db_session: AsyncSession, admin_settings: None
 ) -> None:
     await _seed(db_session, slug="fastapi-proj", title="FastAPI Project")
-    await _seed(db_session, slug="django-proj",  title="Django Project")
+    await _seed(db_session, slug="django-proj", title="Django Project")
     await _login(admin_client)
 
     resp = await admin_client.get(BASE, params={"search": "fastapi"})
@@ -211,9 +208,7 @@ async def test_get_returns_200(
 
 
 @pytest.mark.asyncio
-async def test_get_not_found_returns_404(
-    admin_client: AsyncClient, admin_settings: None
-) -> None:
+async def test_get_not_found_returns_404(admin_client: AsyncClient, admin_settings: None) -> None:
     await _login(admin_client)
     resp = await admin_client.get(f"{BASE}/{uuid.uuid4()}")
     assert resp.status_code == 404

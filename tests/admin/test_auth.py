@@ -37,7 +37,7 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 
-from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD, TEST_JWT_SECRET
+from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -102,9 +102,7 @@ async def test_login_empty_password_rejected(admin_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_login_unconfigured_admin_returns_401(
-    admin_client: AsyncClient, monkeypatch
-) -> None:
+async def test_login_unconfigured_admin_returns_401(admin_client: AsyncClient, monkeypatch) -> None:
     """
     When admin_password_hash is empty (admin not yet configured), login must
     still return 401 — and bcrypt must still run (constant-time guarantee).
@@ -114,6 +112,7 @@ async def test_login_unconfigured_admin_returns_401(
     After the fix, the dummy hash is used instead.
     """
     import app.core.config as _cfg
+
     monkeypatch.setattr(_cfg.settings, "admin_password_hash", "")
     status, body = await _login(admin_client, email=TEST_ADMIN_EMAIL)
     assert status == 401
@@ -183,9 +182,7 @@ async def test_refresh_without_cookie_is_401(admin_client: AsyncClient) -> None:
 async def test_refresh_without_redis_is_401(admin_client: AsyncClient) -> None:
     """When Redis is unavailable, refresh must fail closed (not silently pass)."""
     # Set a fake-looking refresh token cookie; Redis is None on admin_client
-    admin_client.cookies.set(
-        "refresh_token", "somefaketokenthatwouldneverwork", domain="test"
-    )
+    admin_client.cookies.set("refresh_token", "somefaketokenthatwouldneverwork", domain="test")
     resp = await admin_client.post("/admin/api/auth/refresh")
     assert resp.status_code == 401
 
@@ -280,6 +277,7 @@ async def test_audit_log_written_on_login(
 ) -> None:
     """Login events must be persisted to the audit log."""
     from sqlalchemy import select
+
     from app.models.audit_log import AdminAuditLog
 
     await _login(admin_client)
@@ -298,6 +296,7 @@ async def test_audit_log_written_on_login_failure(
     db_session,
 ) -> None:
     from sqlalchemy import select
+
     from app.models.audit_log import AdminAuditLog
 
     await _login(admin_client, password="wrongpassword")

@@ -17,12 +17,12 @@ from fastapi import APIRouter, Depends
 
 from app.api.admin.analytics import router as analytics_router
 from app.api.admin.articles import router as articles_router
-from app.api.admin.newsletter import router as newsletter_router
 from app.api.admin.auth import router as auth_router
 from app.api.admin.availability import router as availability_router
 from app.api.admin.case_studies import router as case_studies_router
 from app.api.admin.contact_messages import router as contact_messages_router
 from app.api.admin.dashboard import router as dashboard_router
+from app.api.admin.newsletter import router as newsletter_router
 from app.api.admin.projects import router as projects_router
 from app.api.admin.resume import router as resume_router
 from app.api.admin.settings import router as settings_router

@@ -46,6 +46,6 @@ async def get_current_admin(request: Request) -> str:
         # Covers ExpiredSignatureError, DecodeError, InvalidAudienceError, etc.
         # Log at DEBUG — not WARNING — to avoid filling logs with automated probes.
         logger.debug("Admin access token validation failed")
-        raise _UNAUTHORIZED
+        raise _UNAUTHORIZED from None
 
     return email

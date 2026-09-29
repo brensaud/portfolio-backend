@@ -42,16 +42,17 @@ from app.schemas.admin.article import (
 logger = logging.getLogger(__name__)
 
 # ── Audit action catalog ──────────────────────────────────────────────────────
-_ACTION_CREATED    = "admin.article.created"
-_ACTION_UPDATED    = "admin.article.updated"
-_ACTION_PUBLISHED  = "admin.article.published"
+_ACTION_CREATED = "admin.article.created"
+_ACTION_UPDATED = "admin.article.updated"
+_ACTION_PUBLISHED = "admin.article.published"
 _ACTION_UNPUBLISHED = "admin.article.unpublished"
-_ACTION_ARCHIVED   = "admin.article.archived"
-_ACTION_DELETED    = "admin.article.deleted"
+_ACTION_ARCHIVED = "admin.article.archived"
+_ACTION_DELETED = "admin.article.deleted"
 
 _RESOURCE_TYPE = "article"
 
 # ── Slug helpers ──────────────────────────────────────────────────────────────
+
 
 def _slugify(text: str) -> str:
     """Convert a title string to a URL-safe slug."""
@@ -225,18 +226,17 @@ class AdminArticleService:
             raise LookupError(f"Article {article_id} not found.")
 
         missing = [
-            field for field, value in [
-                ("title",    article.title),
-                ("summary",  article.summary),
-                ("body",     article.body),
+            field
+            for field, value in [
+                ("title", article.title),
+                ("summary", article.summary),
+                ("body", article.body),
                 ("category", article.category),
             ]
             if not value
         ]
         if missing:
-            raise ValueError(
-                f"Cannot publish: missing required fields: {', '.join(missing)}"
-            )
+            raise ValueError(f"Cannot publish: missing required fields: {', '.join(missing)}")
 
         # Set published_at only on first publish
         published_at = article.published_at or datetime.now(UTC)
@@ -323,7 +323,11 @@ class AdminArticleService:
 
         logger.info(
             "Admin %s article id=%s actor=%s %s→%s",
-            action, article_id, actor, previous, new_status,
+            action,
+            article_id,
+            actor,
+            previous,
+            new_status,
         )
         return AdminArticleDetail.model_validate(article)
 

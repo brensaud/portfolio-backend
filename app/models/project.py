@@ -25,17 +25,17 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import Boolean, DateTime, Integer, String, Text, Uuid, func
-from sqlalchemy.types import JSON
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import JSON
 
 from app.db.base import Base
 from app.models.types import StringArray
 
 
 class ProjectStatus(StrEnum):
-    DRAFT     = "draft"
+    DRAFT = "draft"
     PUBLISHED = "published"
-    ARCHIVED  = "archived"
+    ARCHIVED = "archived"
 
 
 class Project(Base):

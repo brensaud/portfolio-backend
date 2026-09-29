@@ -42,7 +42,8 @@ class Settings(BaseSettings):
     # the production validator so misconfigured deploys surface immediately.
     admin_email: str = ""
     admin_password_hash: str = ""
-    # Must be ≥ 32 characters.  Generate with: python -c "import secrets; print(secrets.token_hex(64))"
+    # Must be ≥ 32 characters. Generate with:
+    # python -c "import secrets; print(secrets.token_hex(64))"
     admin_jwt_secret: str = "dev-secret-CHANGE-IN-PRODUCTION-must-be-32-plus-chars!!"
     admin_jwt_issuer: str = "api.brensaud.com"
     admin_jwt_audience: str = "admin.brensaud.com"
@@ -75,7 +76,7 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
-    def validate_production_requirements(self) -> "Settings":
+    def validate_production_requirements(self) -> Settings:
         """Fail fast on misconfigured production deployments."""
         if not self.is_production:
             return self
@@ -97,12 +98,12 @@ class Settings(BaseSettings):
         # CORS origins must be explicit HTTPS URLs in production
         for origin in self.allowed_origins:
             if origin == "*" or not origin.startswith("https://"):
-                errors.append(
-                    f"ALLOWED_ORIGINS contains unsafe value in production: {origin!r}"
-                )
+                errors.append(f"ALLOWED_ORIGINS contains unsafe value in production: {origin!r}")
 
         if errors:
-            raise ValueError("Production configuration errors:\n" + "\n".join(f"  • {e}" for e in errors))
+            raise ValueError(
+                "Production configuration errors:\n" + "\n".join(f"  • {e}" for e in errors)
+            )
 
         return self
 

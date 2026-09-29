@@ -43,14 +43,14 @@ from app.schemas.admin.project import (
 
 logger = logging.getLogger(__name__)
 
-_ACTION_CREATED   = "admin.project.created"
-_ACTION_UPDATED   = "admin.project.updated"
+_ACTION_CREATED = "admin.project.created"
+_ACTION_UPDATED = "admin.project.updated"
 _ACTION_PUBLISHED = "admin.project.published"
 _ACTION_UNPUBLISHED = "admin.project.unpublished"
-_ACTION_ARCHIVED  = "admin.project.archived"
-_ACTION_FEATURED  = "admin.project.feature_toggled"
+_ACTION_ARCHIVED = "admin.project.archived"
+_ACTION_FEATURED = "admin.project.feature_toggled"
 _ACTION_REORDERED = "admin.project.reordered"
-_ACTION_DELETED   = "admin.project.deleted"
+_ACTION_DELETED = "admin.project.deleted"
 
 _RESOURCE_TYPE = "project"
 
@@ -66,8 +66,8 @@ def _slugify(text: str) -> str:
 class AdminProjectService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-        self._repo    = ProjectRepository(session)
-        self._audit   = AuditRepository(session)
+        self._repo = ProjectRepository(session)
+        self._audit = AuditRepository(session)
 
     # ── List ──────────────────────────────────────────────────────────────────
 
@@ -161,11 +161,7 @@ class AdminProjectService:
         if project is None:
             raise LookupError(f"Project {project_id} not found.")
 
-        links_dicts = (
-            [lnk.model_dump() for lnk in data.links]
-            if data.links is not None
-            else None
-        )
+        links_dicts = [lnk.model_dump() for lnk in data.links] if data.links is not None else None
 
         project = await self._repo.update(
             project,
@@ -215,17 +211,16 @@ class AdminProjectService:
             raise LookupError(f"Project {project_id} not found.")
 
         missing = [
-            field for field, value in [
-                ("title",       project.title),
+            field
+            for field, value in [
+                ("title", project.title),
                 ("description", project.description),
-                ("category",    project.category),
+                ("category", project.category),
             ]
             if not value
         ]
         if missing:
-            raise ValueError(
-                f"Cannot publish: missing required fields: {', '.join(missing)}"
-            )
+            raise ValueError(f"Cannot publish: missing required fields: {', '.join(missing)}")
 
         project = await self._repo.update_status(project, ProjectStatus.PUBLISHED)
         await self._audit.write(
@@ -238,7 +233,9 @@ class AdminProjectService:
         )
         await self._session.commit()
 
-        logger.info("Admin published project id=%s slug=%r actor=%s", project_id, project.slug, actor)
+        logger.info(
+            "Admin published project id=%s slug=%r actor=%s", project_id, project.slug, actor
+        )
         return AdminProjectDetail.model_validate(project)
 
     async def unpublish_project(
@@ -325,7 +322,12 @@ class AdminProjectService:
         )
         await self._session.commit()
 
-        logger.info("Admin toggled feature project id=%s is_featured=%s actor=%s", project_id, new_featured, actor)
+        logger.info(
+            "Admin toggled feature project id=%s is_featured=%s actor=%s",
+            project_id,
+            new_featured,
+            actor,
+        )
         return AdminProjectDetail.model_validate(project)
 
     # ── Reorder ───────────────────────────────────────────────────────────────
@@ -349,10 +351,7 @@ class AdminProjectService:
             if exists is None:
                 raise ValueError(f"Project {item.id} not found.")
 
-        items_dicts = [
-            {"id": item.id, "display_order": item.display_order}
-            for item in data.items
-        ]
+        items_dicts = [{"id": item.id, "display_order": item.display_order} for item in data.items]
         await self._repo.reorder(items_dicts)
 
         await self._audit.write(

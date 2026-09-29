@@ -96,9 +96,7 @@ async def test_list_returns_all_statuses(
 
 
 @pytest.mark.asyncio
-async def test_list_filter_by_status(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_filter_by_status(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="d2", status=ArticleStatus.DRAFT)
     await _seed(db_session, slug="p2", status=ArticleStatus.PUBLISHED)
     await _login(admin_client)
@@ -109,9 +107,7 @@ async def test_list_filter_by_status(
 
 
 @pytest.mark.asyncio
-async def test_list_search_by_title(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_search_by_title(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="unique-xyz", title="Unique XYZ Title")
     await _seed(db_session, slug="other", title="Different Article")
     await _login(admin_client)
@@ -123,9 +119,7 @@ async def test_list_search_by_title(
 
 
 @pytest.mark.asyncio
-async def test_list_items_exclude_body(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_items_exclude_body(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="no-body-list")
     await _login(admin_client)
     resp = await admin_client.get(BASE)
@@ -207,9 +201,7 @@ async def test_get_detail_nonexistent_returns_404(admin_client: AsyncClient) -> 
 
 
 @pytest.mark.asyncio
-async def test_update_title(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_update_title(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     article = await _seed(db_session, slug="to-update")
     await _login(admin_client)
     resp = await admin_client.put(f"{BASE}/{article.id}", json={"title": "Updated Title"})
@@ -327,9 +319,7 @@ async def test_archive_transitions_status(
 
 
 @pytest.mark.asyncio
-async def test_delete_returns_204(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_delete_returns_204(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     article = await _seed(db_session, slug="to-delete")
     await _login(admin_client)
     resp = await admin_client.delete(f"{BASE}/{article.id}")
@@ -359,9 +349,7 @@ async def test_delete_nonexistent_returns_404(admin_client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
-async def test_audit_log_on_create(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_audit_log_on_create(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(admin_client)
     await admin_client.post(BASE, json=_VALID_CREATE)
     logs = await AuditRepository(db_session).get_recent(limit=5)
@@ -369,9 +357,7 @@ async def test_audit_log_on_create(
 
 
 @pytest.mark.asyncio
-async def test_audit_log_on_publish(
-    admin_client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_audit_log_on_publish(admin_client: AsyncClient, db_session: AsyncSession) -> None:
     article = await _seed(db_session, slug="audit-publish")
     await _login(admin_client)
     await admin_client.patch(f"{BASE}/{article.id}/publish")
@@ -388,9 +374,7 @@ async def test_audit_log_on_delete_persists_after_deletion(
     await _login(admin_client)
     await admin_client.delete(f"{BASE}/{article.id}")
     logs = await AuditRepository(db_session).get_recent(limit=5)
-    deleted_log = next(
-        (log for log in logs if log.action == "admin.article.deleted"), None
-    )
+    deleted_log = next((log for log in logs if log.action == "admin.article.deleted"), None)
     assert deleted_log is not None
     assert deleted_log.resource_id == article_id
 

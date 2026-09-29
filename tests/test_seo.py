@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
 
 import pytest
@@ -157,9 +156,7 @@ async def test_rss_includes_published_article(
 
 
 @pytest.mark.asyncio
-async def test_rss_excludes_draft_article(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_rss_excludes_draft_article(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed_article(db_session, slug="rss-draft", status=ArticleStatus.DRAFT)
     resp = await client.get(RSS_URL)
     assert "rss-draft" not in resp.text
@@ -208,9 +205,7 @@ async def test_json_feed_includes_published_article(
 
 
 @pytest.mark.asyncio
-async def test_json_feed_excludes_draft(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_json_feed_excludes_draft(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed_article(db_session, slug="json-draft", status=ArticleStatus.DRAFT)
     resp = await client.get(JSON_FEED_URL)
     assert resp.json()["items"] == []

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,15 +18,11 @@ class CaseStudyRepository:
     # ── reads ─────────────────────────────────────────────────────────────────
 
     async def list_all(self) -> list[CaseStudy]:
-        result = await self._db.execute(
-            select(CaseStudy).order_by(CaseStudy.created_at.desc())
-        )
+        result = await self._db.execute(select(CaseStudy).order_by(CaseStudy.created_at.desc()))
         return list(result.scalars().all())
 
     async def get_by_slug(self, slug: str) -> CaseStudy | None:
-        result = await self._db.execute(
-            select(CaseStudy).where(CaseStudy.slug == slug)
-        )
+        result = await self._db.execute(select(CaseStudy).where(CaseStudy.slug == slug))
         return result.scalar_one_or_none()
 
     async def get_published_by_slug(self, slug: str) -> CaseStudy | None:
@@ -39,9 +35,7 @@ class CaseStudyRepository:
         return result.scalar_one_or_none()
 
     async def get_by_id(self, id: uuid.UUID) -> CaseStudy | None:
-        result = await self._db.execute(
-            select(CaseStudy).where(CaseStudy.id == id)
-        )
+        result = await self._db.execute(select(CaseStudy).where(CaseStudy.id == id))
         return result.scalar_one_or_none()
 
     # ── writes ────────────────────────────────────────────────────────────────
@@ -84,7 +78,7 @@ class CaseStudyRepository:
     async def publish(self, cs: CaseStudy) -> CaseStudy:
         cs.status = CaseStudyStatus.PUBLISHED
         if cs.published_at is None:
-            cs.published_at = datetime.now(tz=timezone.utc)
+            cs.published_at = datetime.now(tz=UTC)
         await self._db.flush()
         return cs
 

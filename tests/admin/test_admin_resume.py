@@ -9,11 +9,11 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.resume import (
+    ResumeCertification,
+    ResumeEducation,
     ResumeExperience,
     ResumeProfile,
     ResumeSkillGroup,
-    ResumeEducation,
-    ResumeCertification,
 )
 from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
 
@@ -245,9 +245,7 @@ async def test_update_experience_returns_200(
 
 
 @pytest.mark.asyncio
-async def test_update_experience_not_found(
-    admin_client: AsyncClient, admin_settings: None
-) -> None:
+async def test_update_experience_not_found(admin_client: AsyncClient, admin_settings: None) -> None:
     await _login(admin_client)
     resp = await admin_client.put(
         f"{BASE}/experience/{uuid.uuid4()}",
@@ -270,9 +268,7 @@ async def test_delete_experience_returns_204(
 
 
 @pytest.mark.asyncio
-async def test_delete_experience_not_found(
-    admin_client: AsyncClient, admin_settings: None
-) -> None:
+async def test_delete_experience_not_found(admin_client: AsyncClient, admin_settings: None) -> None:
     await _login(admin_client)
     resp = await admin_client.delete(f"{BASE}/experience/{uuid.uuid4()}")
     assert resp.status_code == 404
@@ -386,7 +382,12 @@ async def test_update_education_returns_200(
 
     resp = await admin_client.put(
         f"{BASE}/education/{edu.id}",
-        json={"institution": "Oxford", "degree": "Philosophy", "status": "Planned", "notes": "One day"},
+        json={
+            "institution": "Oxford",
+            "degree": "Philosophy",
+            "status": "Planned",
+            "notes": "One day",
+        },
     )
     assert resp.status_code == 200
     body = resp.json()

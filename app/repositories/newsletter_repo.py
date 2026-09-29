@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.newsletter import NewsletterSubscriber
@@ -50,12 +51,16 @@ class NewsletterRepository:
         total_q = select(func.count()).select_from(q.subquery())
         total = (await self._db.execute(total_q)).scalar_one()
         rows = (
-            await self._db.execute(
-                q.order_by(NewsletterSubscriber.created_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self._db.execute(
+                    q.order_by(NewsletterSubscriber.created_at.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return list(rows), total
 
     async def list_active_for_export(self) -> list[NewsletterSubscriber]:
@@ -87,16 +92,18 @@ class NewsletterRepository:
         return sub
 
     async def confirm(self, sub: NewsletterSubscriber) -> NewsletterSubscriber:
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         sub.status = "active"
-        sub.confirmed_at = datetime.now(tz=timezone.utc)
+        sub.confirmed_at = datetime.now(tz=UTC)
         await self._db.flush()
         return sub
 
     async def unsubscribe(self, sub: NewsletterSubscriber) -> NewsletterSubscriber:
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         sub.status = "unsubscribed"
-        sub.unsubscribed_at = datetime.now(tz=timezone.utc)
+        sub.unsubscribed_at = datetime.now(tz=UTC)
         await self._db.flush()
         return sub
 

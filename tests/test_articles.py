@@ -62,9 +62,7 @@ async def test_list_empty_when_no_articles(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_returns_published_only(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_returns_published_only(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="pub", status=ArticleStatus.PUBLISHED)
     await _seed(db_session, slug="draft", status=ArticleStatus.DRAFT)
     await _seed(db_session, slug="archived", status=ArticleStatus.ARCHIVED)
@@ -76,9 +74,7 @@ async def test_list_returns_published_only(
 
 
 @pytest.mark.asyncio
-async def test_list_pagination_envelope(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_pagination_envelope(client: AsyncClient, db_session: AsyncSession) -> None:
     for i in range(3):
         await _seed(db_session, slug=f"article-{i}", title=f"Article {i}")
 
@@ -98,9 +94,7 @@ async def test_list_page_size_max_50(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_filter_by_category(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_filter_by_category(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="backend-1", category="Backend")
     await _seed(db_session, slug="fastapi-1", category="FastAPI")
 
@@ -111,9 +105,7 @@ async def test_list_filter_by_category(
 
 
 @pytest.mark.asyncio
-async def test_list_filter_featured(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_filter_featured(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="feat", featured=True)
     await _seed(db_session, slug="non-feat", featured=False)
 
@@ -134,9 +126,7 @@ async def test_list_items_do_not_include_body(
 
 
 @pytest.mark.asyncio
-async def test_list_items_include_tags(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_items_include_tags(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="tagged", tags=["fastapi", "python"])
     resp = await client.get(PUBLIC_LIST)
     assert resp.json()["items"][0]["tags"] == ["fastapi", "python"]
@@ -158,9 +148,7 @@ async def test_detail_returns_published_article(
 
 
 @pytest.mark.asyncio
-async def test_detail_draft_returns_404(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_detail_draft_returns_404(client: AsyncClient, db_session: AsyncSession) -> None:
     """Draft articles must not be accessible via the public endpoint."""
     await _seed(db_session, slug="hidden-draft", status=ArticleStatus.DRAFT)
     resp = await client.get(f"{PUBLIC_LIST}/hidden-draft")
@@ -168,9 +156,7 @@ async def test_detail_draft_returns_404(
 
 
 @pytest.mark.asyncio
-async def test_detail_archived_returns_404(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_detail_archived_returns_404(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed(db_session, slug="archived-art", status=ArticleStatus.ARCHIVED)
     resp = await client.get(f"{PUBLIC_LIST}/archived-art")
     assert resp.status_code == 404

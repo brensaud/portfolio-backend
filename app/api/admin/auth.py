@@ -36,12 +36,12 @@ from app.core.admin_auth import (
     create_access_token,
     create_refresh_token,
     get_dummy_hash,
+    hash_password,
     hash_refresh_token,
     set_access_token_cookie,
     set_refresh_token_cookie,
     token_expires_at,
     verify_password,
-    hash_password,
 )
 from app.core.admin_deps import get_current_admin
 from app.core.config import settings
@@ -61,10 +61,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Redis key templates
-_RT_KEY = "admin:rt:{hash}"         # refresh token hash → admin email
+_RT_KEY = "admin:rt:{hash}"  # refresh token hash → admin email
 _RT_ACTIVE_SET = "admin:rt:active"  # SSET of all active token hashes
-_RL_KEY = "admin:rl:{ip}"           # rate-limit counter per IP
-_LOCK_KEY = "admin:lock:{ip}"       # lockout flag per IP
+_RL_KEY = "admin:rl:{ip}"  # rate-limit counter per IP
+_LOCK_KEY = "admin:lock:{ip}"  # lockout flag per IP
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -129,9 +129,7 @@ async def _check_login_rate_limit(request: Request) -> None:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many login attempts. Please try again later.",
-                headers={
-                    "Retry-After": str(settings.admin_login_rate_limit_window_seconds)
-                },
+                headers={"Retry-After": str(settings.admin_login_rate_limit_window_seconds)},
             )
     except HTTPException:
         raise
@@ -338,7 +336,7 @@ async def refresh(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable.",
-        )
+        ) from None
 
     if not email:
         # Token not found — already used, expired, or forged

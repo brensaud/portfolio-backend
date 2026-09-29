@@ -4,14 +4,13 @@ ProjectService — public read-only business logic for the /work section.
 
 from __future__ import annotations
 
-import math
 import logging
+import math
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.project import ProjectStatus
 from app.repositories.project_repo import ProjectRepository
-from app.schemas.project import ProjectPublic, ProjectListItem, ProjectsPage
+from app.schemas.project import ProjectListItem, ProjectPublic, ProjectsPage
 
 logger = logging.getLogger(__name__)
 

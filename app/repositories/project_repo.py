@@ -58,8 +58,7 @@ class ProjectRepository:
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
         items_stmt = (
-            base
-            .order_by(Project.display_order.asc(), Project.created_at.desc())
+            base.order_by(Project.display_order.asc(), Project.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -106,14 +105,13 @@ class ProjectRepository:
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
         order_col = {
-            "display_order_asc":  Project.display_order.asc(),
-            "created_at_desc":    Project.created_at.desc(),
-            "created_at_asc":     Project.created_at.asc(),
+            "display_order_asc": Project.display_order.asc(),
+            "created_at_desc": Project.created_at.desc(),
+            "created_at_asc": Project.created_at.asc(),
         }.get(sort_by, Project.display_order.asc())
 
         items_stmt = (
-            base
-            .order_by(order_col, Project.created_at.desc())
+            base.order_by(order_col, Project.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

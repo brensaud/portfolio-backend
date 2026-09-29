@@ -13,9 +13,9 @@ Five tables covering all resume sections:
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text, Uuid, func
+from sqlalchemy import DateTime, Integer, String, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base

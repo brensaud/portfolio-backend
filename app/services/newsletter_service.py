@@ -22,16 +22,12 @@ class NewsletterService:
 
     # ── public ────────────────────────────────────────────────────────────────
 
-    async def subscribe(
-        self, email: str, source: str | None
-    ) -> SubscribeResponse:
+    async def subscribe(self, email: str, source: str | None) -> SubscribeResponse:
         existing = await self._repo.get_by_email(email)
         if existing:
             if existing.status == "active":
                 # Don't reveal whether this email is already subscribed
-                return SubscribeResponse(
-                    message="Check your inbox to confirm your subscription."
-                )
+                return SubscribeResponse(message="Check your inbox to confirm your subscription.")
             if existing.status == "unsubscribed":
                 # Re-subscribe: issue a new token and move back to pending
                 existing.token = str(uuid.uuid4())
@@ -52,16 +48,12 @@ class NewsletterService:
         await self._db.commit()
         await self._db.refresh(sub)
 
-        confirm_url = (
-            f"{settings.site_url}/newsletter/confirm/{sub.token}"
-        )
+        confirm_url = f"{settings.site_url}/newsletter/confirm/{sub.token}"
         await self._email.send_newsletter_confirmation(
             to_email=sub.email,
             confirm_url=confirm_url,
         )
-        return SubscribeResponse(
-            message="Check your inbox to confirm your subscription."
-        )
+        return SubscribeResponse(message="Check your inbox to confirm your subscription.")
 
     async def confirm(self, token: str) -> bool:
         """Return True on success, False if token is invalid."""
@@ -111,9 +103,7 @@ class NewsletterService:
         lines = ["email,source,confirmed_at,created_at"]
         for r in rows:
             confirmed = r.confirmed_at.isoformat() if r.confirmed_at else ""
-            lines.append(
-                f"{r.email},{r.source or ''},{confirmed},{r.created_at.isoformat()}"
-            )
+            lines.append(f"{r.email},{r.source or ''},{confirmed},{r.created_at.isoformat()}")
         return "\n".join(lines)
 
     # ── admin mutations ───────────────────────────────────────────────────────

@@ -28,8 +28,8 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import jwt
 import bcrypt
+import jwt
 from fastapi import Response
 
 from app.core.config import settings
@@ -139,6 +139,7 @@ def hash_refresh_token(raw_token: str) -> str:
 
 # ── Cookie helpers ────────────────────────────────────────────────────────────
 
+
 # The Secure flag is only set in production (HTTPS).  In local development and
 # tests the app runs over plain HTTP, so Secure would silently drop the cookie.
 def _secure() -> bool:
@@ -189,6 +190,4 @@ def clear_auth_cookies(response: Response) -> None:
     the browser keeps the old cookie.
     """
     response.delete_cookie(key="access_token", path="/admin/api", samesite="strict")
-    response.delete_cookie(
-        key="refresh_token", path="/admin/api/auth/refresh", samesite="strict"
-    )
+    response.delete_cookie(key="refresh_token", path="/admin/api/auth/refresh", samesite="strict")

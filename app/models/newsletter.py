@@ -40,12 +40,8 @@ class NewsletterSubscriber(Base):
     token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     # Where the subscription was initiated (e.g. "footer", "article-end")
     source: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    confirmed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    unsubscribed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -53,8 +49,8 @@ class NewsletterSubscriber(Base):
     )
 
     __table_args__ = (
-        Index("ix_newsletter_subscribers_email",  "email",  unique=True),
-        Index("ix_newsletter_subscribers_token",  "token",  unique=True),
+        Index("ix_newsletter_subscribers_email", "email", unique=True),
+        Index("ix_newsletter_subscribers_token", "token", unique=True),
         Index("ix_newsletter_subscribers_status", "status"),
         Index("ix_newsletter_subscribers_created_at", "created_at"),
     )

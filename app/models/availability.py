@@ -21,8 +21,8 @@ from app.db.base import Base
 
 
 class AvailabilityStatus(StrEnum):
-    AVAILABLE   = "available"
-    LIMITED     = "limited"
+    AVAILABLE = "available"
+    LIMITED = "limited"
     UNAVAILABLE = "unavailable"
 
 

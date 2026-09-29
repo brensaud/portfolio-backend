@@ -8,13 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.case_study_repo import CaseStudyRepository
-from app.schemas.admin.case_study import AdminCaseStudyCreate, AdminCaseStudyUpdate
+from app.schemas.admin.case_study import (
+    AdminCaseStudyCreate,
+    AdminCaseStudyOut,
+    AdminCaseStudyUpdate,
+)
 from app.schemas.case_study import CaseStudyPublic
-from app.schemas.admin.case_study import AdminCaseStudyOut
 
-_ACTION_CREATED   = "admin.case_study.created"
-_ACTION_UPDATED   = "admin.case_study.updated"
-_ACTION_DELETED   = "admin.case_study.deleted"
+_ACTION_CREATED = "admin.case_study.created"
+_ACTION_UPDATED = "admin.case_study.updated"
+_ACTION_DELETED = "admin.case_study.deleted"
 
 
 class CaseStudyService:
