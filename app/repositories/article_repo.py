@@ -23,7 +23,7 @@ import logging
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.article import Article, ArticleStatus
@@ -120,10 +120,11 @@ class ArticleRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total: int = (await self._session.execute(count_stmt)).scalar_one()
 
-        order_col = {
+        sort_columns: dict[str, ColumnElement[datetime] | ColumnElement[datetime | None]] = {
             "created_at_asc": Article.created_at.asc(),
             "published_at_desc": Article.published_at.desc().nulls_last(),
-        }.get(sort_by, Article.created_at.desc())
+        }
+        order_col = sort_columns.get(sort_by, Article.created_at.desc())
 
         items_stmt = base.order_by(order_col).offset((page - 1) * page_size).limit(page_size)
         result = await self._session.execute(items_stmt)

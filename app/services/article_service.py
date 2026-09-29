@@ -17,7 +17,7 @@ import math
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.article_repo import ArticleRepository
-from app.schemas.article import ArticlePublic, ArticlesPage
+from app.schemas.article import ArticleListItem, ArticlePublic, ArticlesPage
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class ArticleService:
         )
         pages = math.ceil(total / page_size) if total > 0 else 0
         return ArticlesPage(
-            items=items,
+            items=[ArticleListItem.model_validate(item) for item in items],
             total=total,
             page=page,
             page_size=page_size,

@@ -25,8 +25,6 @@ from app.services.article_service import ArticleService
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/articles", tags=["articles"])
 
-_NOT_FOUND = {404: {"model": ErrorResponse, "description": "Article not found"}}
-
 
 def _get_service(db: AsyncSession = Depends(get_db)) -> ArticleService:
     return ArticleService(db)
@@ -57,7 +55,7 @@ async def list_articles(
     "/{slug}",
     response_model=ArticlePublic,
     summary="Get article by slug",
-    responses={**_NOT_FOUND},
+    responses={404: {"model": ErrorResponse, "description": "Article not found"}},
 )
 async def get_article(
     slug: str,

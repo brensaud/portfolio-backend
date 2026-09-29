@@ -31,12 +31,12 @@ class SettingsService:
     async def get_public(self) -> ProfilePublic:
         """Return the current profile as a public schema."""
         data = await self._repo.get_profile()
-        return ProfilePublic(**data)
+        return ProfilePublic.model_validate(data)
 
     async def get_admin(self) -> AdminProfileOut:
         """Return the current profile as an admin schema."""
         data = await self._repo.get_profile()
-        return AdminProfileOut(**data)
+        return AdminProfileOut.model_validate(data)
 
     async def update_profile(
         self,
@@ -56,4 +56,4 @@ class SettingsService:
             ip_address=ip_address,
         )
         await self._session.commit()
-        return AdminProfileOut(**data)
+        return AdminProfileOut.model_validate(data)

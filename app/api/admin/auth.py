@@ -26,10 +26,14 @@ Security notes:
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable
 from datetime import UTC, datetime
+from typing import cast
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.admin_auth import (
     clear_auth_cookies,
@@ -74,9 +78,12 @@ _INVALID_CREDS = HTTPException(
 )
 
 
-def _redis(request: Request):  # type: ignore[return]
+def _redis(request: Request) -> Redis | None:
     """Return the Redis client from app state, or None if unavailable."""
-    return getattr(request.app.state, "redis", None)
+    # app.main installs async Redis with decode_responses=True. Its set-command
+    # annotations also cover sync clients; narrow those results at await sites.
+    client: Redis | None = getattr(request.app.state, "redis", None)
+    return client
 
 
 def _client_ip(request: Request) -> str:
@@ -168,7 +175,7 @@ async def _record_login_failure(request: Request) -> None:
 async def _issue_token_pair(
     response: Response,
     email: str,
-    redis,  # redis client or None
+    redis: Redis | None,
 ) -> datetime:
     """
     Create access + refresh tokens and attach them as cookies.
@@ -188,7 +195,7 @@ async def _issue_token_pair(
         try:
             rt_key = _RT_KEY.format(hash=rt_hash)
             await redis.set(rt_key, email, ex=settings.admin_refresh_ttl_seconds)
-            await redis.sadd(_RT_ACTIVE_SET, rt_hash)
+            await cast(Awaitable[int], redis.sadd(_RT_ACTIVE_SET, rt_hash))
         except Exception:
             logger.warning("Failed to store refresh token in Redis; session won't be refreshable")
 
@@ -203,7 +210,7 @@ async def login(
     body: LoginRequest,
     request: Request,
     response: Response,
-    db=Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> LoginResponse:
     """
     Authenticate the admin and issue access + refresh token cookies.
@@ -264,7 +271,7 @@ async def logout(
     request: Request,
     response: Response,
     admin: str = Depends(get_current_admin),
-    db=Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> None:
     """
     Revoke the current session and clear auth cookies.
@@ -280,7 +287,7 @@ async def logout(
         try:
             rt_hash = hash_refresh_token(refresh_token)
             await redis.getdel(_RT_KEY.format(hash=rt_hash))
-            await redis.srem(_RT_ACTIVE_SET, rt_hash)
+            await cast(Awaitable[int], redis.srem(_RT_ACTIVE_SET, rt_hash))
         except Exception:
             logger.warning("Failed to remove refresh token from Redis during logout")
 
@@ -299,7 +306,7 @@ async def logout(
 async def refresh(
     request: Request,
     response: Response,
-    db=Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> RefreshResponse:
     """
     Rotate the token pair using the refresh token cookie.
@@ -347,7 +354,7 @@ async def refresh(
 
     # Remove old hash from active set before issuing new token
     try:
-        await redis.srem(_RT_ACTIVE_SET, rt_hash)
+        await cast(Awaitable[int], redis.srem(_RT_ACTIVE_SET, rt_hash))
     except Exception:
         pass
 
@@ -370,7 +377,7 @@ async def me(
     admin: str = Depends(get_current_admin),
 ) -> MeResponse:
     """Return identity and token expiry for the currently authenticated admin."""
-    token = request.cookies.get("access_token")
+    token = request.cookies.get("access_token", "")
     # Re-decode to extract the exp claim.  The token is already validated by
     # get_current_admin, so this decode will not fail under normal conditions.
     try:
@@ -401,7 +408,7 @@ async def sessions_count(
         return SessionsResponse(active_sessions=0)
 
     try:
-        count = await redis.scard(_RT_ACTIVE_SET)
+        count = await cast(Awaitable[int], redis.scard(_RT_ACTIVE_SET))
     except Exception:
         count = 0
 
@@ -413,7 +420,7 @@ async def revoke_all_sessions(
     request: Request,
     response: Response,
     admin: str = Depends(get_current_admin),
-    db=Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> None:
     """
     Revoke ALL active admin sessions.
@@ -426,7 +433,7 @@ async def revoke_all_sessions(
 
     if redis is not None:
         try:
-            hashes = await redis.smembers(_RT_ACTIVE_SET)
+            hashes = await cast(Awaitable[set[str]], redis.smembers(_RT_ACTIVE_SET))
             if hashes:
                 keys = [_RT_KEY.format(hash=h) for h in hashes]
                 await redis.delete(*keys)
@@ -455,7 +462,7 @@ async def change_password(
     request: Request,
     response: Response,
     admin: str = Depends(get_current_admin),
-    db=Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> PasswordChangeResponse:
     """
     Change the admin password.
@@ -480,7 +487,7 @@ async def change_password(
     redis = _redis(request)
     if redis is not None:
         try:
-            hashes = await redis.smembers(_RT_ACTIVE_SET)
+            hashes = await cast(Awaitable[set[str]], redis.smembers(_RT_ACTIVE_SET))
             if hashes:
                 keys = [_RT_KEY.format(hash=h) for h in hashes]
                 await redis.delete(*keys)

@@ -20,8 +20,6 @@ from app.services.project_service import ProjectService
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/projects", tags=["projects"])
 
-_NOT_FOUND = {404: {"model": ErrorResponse, "description": "Project not found"}}
-
 
 def _get_service(db: AsyncSession = Depends(get_db)) -> ProjectService:
     return ProjectService(db)
@@ -52,7 +50,7 @@ async def list_projects(
     "/{slug}",
     response_model=ProjectPublic,
     summary="Get project by slug",
-    responses={**_NOT_FOUND},
+    responses={404: {"model": ErrorResponse, "description": "Project not found"}},
 )
 async def get_project(
     slug: str,
