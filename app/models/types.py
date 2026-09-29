@@ -27,7 +27,7 @@ class StringArray(TypeDecorator[list[str]]):
             return dialect.type_descriptor(ARRAY(String))
         return dialect.type_descriptor(JSON)
 
-    def process_bind_param(self, value: list[str] | None, dialect: Any) -> Any:  # type: ignore[override]
+    def process_bind_param(self, value: list[str] | None, dialect: Any) -> Any:
         if value is None:
             return []
         if dialect.name == "postgresql":
@@ -39,7 +39,10 @@ class StringArray(TypeDecorator[list[str]]):
             return []
         if isinstance(value, str):
             try:
-                return json.loads(value)
+                decoded: object = json.loads(value)
+                if isinstance(decoded, list) and all(isinstance(item, str) for item in decoded):
+                    return decoded
+                return []
             except (json.JSONDecodeError, ValueError):
                 return []
         return list(value)

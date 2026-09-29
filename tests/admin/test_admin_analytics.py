@@ -9,8 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.page_view import PageView
 from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
 
+# Configure test credentials; requests still exercise real login and authorization.
+pytestmark = pytest.mark.usefixtures("admin_settings")
+
 PUBLIC_URL = "/api/v1/analytics/view"
-ADMIN_BASE  = "/admin/api/analytics"
+ADMIN_BASE = "/admin/api/analytics"
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -24,8 +27,9 @@ async def _login(client: AsyncClient) -> None:
     assert resp.status_code == 200, f"Login failed: {resp.text}"
 
 
-async def _seed_views(db: AsyncSession, *, count: int = 3) -> None:
+async def _seed_views(db_session: AsyncSession, *, count: int = 3) -> None:
     import uuid
+
     for i in range(count):
         pv = PageView(
             id=uuid.uuid4(),
@@ -34,8 +38,8 @@ async def _seed_views(db: AsyncSession, *, count: int = 3) -> None:
             referrer="https://google.com" if i % 2 == 0 else None,
             country="US" if i % 3 == 0 else None,
         )
-        db.add(pv)
-    await db.commit()
+        db_session.add(pv)
+    await db_session.commit()
 
 
 # ── Public: record view ───────────────────────────────────────────────────────
@@ -77,15 +81,17 @@ async def test_record_view_missing_session_rejected(client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
-async def test_record_view_deduplication(client: AsyncClient, db: AsyncSession) -> None:
+async def test_record_view_deduplication(client: AsyncClient, db_session: AsyncSession) -> None:
     """Same session + path within 30 min should not create a second row."""
     body = {"path": "/work/dedup-test", "session_id": "dedup-session-1"}
     r1 = await client.post(PUBLIC_URL, json=body)
     r2 = await client.post(PUBLIC_URL, json=body)
     assert r1.status_code == 204
     assert r2.status_code == 204
-    result = await db.execute(
-        __import__("sqlalchemy", fromlist=["select"]).select(PageView).where(
+    result = await db_session.execute(
+        __import__("sqlalchemy", fromlist=["select"])
+        .select(PageView)
+        .where(
             PageView.session_id == "dedup-session-1",
             PageView.path == "/work/dedup-test",
         )
@@ -96,16 +102,15 @@ async def test_record_view_deduplication(client: AsyncClient, db: AsyncSession) 
 
 @pytest.mark.asyncio
 async def test_record_view_different_paths_both_recorded(
-    client: AsyncClient, db: AsyncSession
+    client: AsyncClient, db_session: AsyncSession
 ) -> None:
     """Same session, different paths → both recorded."""
     session = "multi-path-session"
     await client.post(PUBLIC_URL, json={"path": "/work/a", "session_id": session})
     await client.post(PUBLIC_URL, json={"path": "/work/b", "session_id": session})
     from sqlalchemy import select
-    result = await db.execute(
-        select(PageView).where(PageView.session_id == session)
-    )
+
+    result = await db_session.execute(select(PageView).where(PageView.session_id == session))
     assert len(result.scalars().all()) == 2
 
 
@@ -152,9 +157,9 @@ async def test_summary_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_summary_with_data(client: AsyncClient, db: AsyncSession) -> None:
+async def test_summary_with_data(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_views(db, count=5)
+    await _seed_views(db_session, count=5)
     resp = await client.get(f"{ADMIN_BASE}/summary?period=all")
     assert resp.status_code == 200
     data = resp.json()
@@ -165,9 +170,9 @@ async def test_summary_with_data(client: AsyncClient, db: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_summary_period_7d(client: AsyncClient, db: AsyncSession) -> None:
+async def test_summary_period_7d(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_views(db, count=3)
+    await _seed_views(db_session, count=3)
     resp = await client.get(f"{ADMIN_BASE}/summary?period=7d")
     assert resp.status_code == 200
     assert resp.json()["period"] == "7d"
@@ -193,9 +198,9 @@ async def test_pages_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_pages_with_data(client: AsyncClient, db: AsyncSession) -> None:
+async def test_pages_with_data(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_views(db, count=4)
+    await _seed_views(db_session, count=4)
     resp = await client.get(f"{ADMIN_BASE}/pages?period=all&limit=5")
     assert resp.status_code == 200
     data = resp.json()
@@ -216,9 +221,9 @@ async def test_referrers_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_referrers_with_data(client: AsyncClient, db: AsyncSession) -> None:
+async def test_referrers_with_data(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_views(db, count=4)  # seeds 2 with referrer=https://google.com
+    await _seed_views(db_session, count=4)  # seeds 2 with referrer=https://google.com
     resp = await client.get(f"{ADMIN_BASE}/referrers?period=all")
     assert resp.status_code == 200
     referrers = resp.json()["referrers"]
@@ -238,9 +243,9 @@ async def test_countries_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_countries_with_data(client: AsyncClient, db: AsyncSession) -> None:
+async def test_countries_with_data(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_views(db, count=6)  # seeds 2 with country=US
+    await _seed_views(db_session, count=6)  # seeds 2 with country=US
     resp = await client.get(f"{ADMIN_BASE}/countries?period=all")
     assert resp.status_code == 200
     countries = resp.json()["countries"]

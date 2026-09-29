@@ -17,9 +17,10 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as aioredis
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app.api.admin.router import admin_router
 from app.api.v1.router import router as api_v1_router
@@ -42,6 +43,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Record startup time for the /health endpoint
     from datetime import UTC, datetime
+
     app.state.startup_time = datetime.now(UTC)
 
     # Redis — graceful degradation if unavailable
@@ -92,12 +94,24 @@ def create_app() -> FastAPI:
     )
 
     # ── Global exception handlers ─────────────────────────────────────────────
+    @app.middleware("http")
+    async def private_admin_responses(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        response = await call_next(request)
+        if request.url.path == "/admin/api" or request.url.path.startswith("/admin/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled exception on %s %s", request.method, request.url)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "An unexpected error occurred. Please try again later."},
+            headers={"Cache-Control": "no-store"}
+            if request.url.path.startswith("/admin/api/")
+            else None,
         )
 
     # ── Routes ────────────────────────────────────────────────────────────────

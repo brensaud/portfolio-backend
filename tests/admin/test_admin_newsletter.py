@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 from unittest.mock import AsyncMock
 
 import pytest
@@ -14,10 +15,13 @@ from app.models.newsletter import NewsletterSubscriber
 from app.services.email_service import AbstractEmailService
 from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
 
-PUBLIC_SUBSCRIBE   = "/api/v1/newsletter/subscribe"
-PUBLIC_CONFIRM     = "/api/v1/newsletter/confirm"
+# Configure test credentials; requests still exercise real login and authorization.
+pytestmark = pytest.mark.usefixtures("admin_settings")
+
+PUBLIC_SUBSCRIBE = "/api/v1/newsletter/subscribe"
+PUBLIC_CONFIRM = "/api/v1/newsletter/confirm"
 PUBLIC_UNSUBSCRIBE = "/api/v1/newsletter/unsubscribe"
-ADMIN_BASE         = "/admin/api/newsletter"
+ADMIN_BASE = "/admin/api/newsletter"
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -59,8 +63,9 @@ async def _seed_subscriber(
         source="footer",
     )
     if status == "active":
-        from datetime import datetime, timezone
-        sub.confirmed_at = datetime.now(tz=timezone.utc)
+        from datetime import datetime
+
+        sub.confirmed_at = datetime.now(tz=UTC)
     db_session.add(sub)
     await db_session.commit()
     await db_session.refresh(sub)
@@ -102,12 +107,16 @@ async def test_subscribe_already_active_no_duplicate(
     assert resp.status_code == 200
     # Confirmation email still sent (per spec) but no new DB row
     rows = (
-        await db_session.execute(
-            select(NewsletterSubscriber).where(
-                NewsletterSubscriber.email == "active@example.com"
+        (
+            await db_session.execute(
+                select(NewsletterSubscriber).where(
+                    NewsletterSubscriber.email == "active@example.com"
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(rows) == 1
 
 
@@ -120,9 +129,7 @@ async def test_subscribe_resubscribe_unsubscribed(
     assert resp.status_code == 200
     row = (
         await db_session.execute(
-            select(NewsletterSubscriber).where(
-                NewsletterSubscriber.email == "left@example.com"
-            )
+            select(NewsletterSubscriber).where(NewsletterSubscriber.email == "left@example.com")
         )
     ).scalar_one()
     assert row.status == "pending"
@@ -219,9 +226,7 @@ async def test_list_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_returns_subscribers(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_returns_subscribers(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
     await _seed_subscriber(db_session, email="a@example.com")
     await _seed_subscriber(db_session, email="b@example.com", status="pending")
@@ -231,9 +236,7 @@ async def test_list_returns_subscribers(
 
 
 @pytest.mark.asyncio
-async def test_list_filter_by_status(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_list_filter_by_status(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
     await _seed_subscriber(db_session, email="c@example.com", status="active")
     await _seed_subscriber(db_session, email="d@example.com", status="pending")

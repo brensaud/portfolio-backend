@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from alembic import op
@@ -578,7 +579,7 @@ def upgrade() -> None:
     op.create_index("ix_case_studies_slug", "case_studies", ["slug"], unique=True)
 
     # Seed existing case study
-    op.execute(
+    op.get_bind().execute(
         sa.text(
             "INSERT INTO case_studies (id, slug, status, disclaimer, content, published_at)"
             " VALUES (:id, :slug, :status, :disclaimer, :content, :published_at)"
@@ -594,7 +595,7 @@ def upgrade() -> None:
                 "shipped product."
             ),
             "content":      json.dumps(_INTERVIEWPILOT_CONTENT),
-            "published_at": "2024-01-01 00:00:00+00",
+            "published_at": datetime(2024, 1, 1, tzinfo=UTC),
         },
     )
 

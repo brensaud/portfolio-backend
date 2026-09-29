@@ -66,6 +66,13 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
+    # Integration tests supply a connection scoped to a disposable PostgreSQL schema.
+    connection = config.attributes.get("connection")
+    if connection is not None:
+        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
     asyncio.run(run_async_migrations())
 
 

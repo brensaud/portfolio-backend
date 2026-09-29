@@ -128,9 +128,9 @@ jobs:
 
       - name: Verify .env.example exists and is not empty
         run: |
-          test -f .env.example || (echo ".env.example missing" && exit 1)
-          test -s .env.example || (echo ".env.example is empty" && exit 1)
-          echo ".env.example OK"
+          test -f envs/.env.example || (echo "envs/.env.example missing" && exit 1)
+          test -s envs/.env.example || (echo "envs/.env.example is empty" && exit 1)
+          echo "envs/.env.example OK"
 
       - name: Verify .env is not committed
         run: |

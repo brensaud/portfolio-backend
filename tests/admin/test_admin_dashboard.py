@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -15,6 +15,9 @@ from app.models.contact import ContactMessage, ContactStatus
 from app.models.newsletter import NewsletterSubscriber
 from app.models.project import Project, ProjectStatus
 from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
+
+# Configure test credentials; requests still exercise real login and authorization.
+pytestmark = pytest.mark.usefixtures("admin_settings")
 
 BASE = "/admin/api/dashboard"
 
@@ -47,22 +50,34 @@ async def test_summary_empty_db(client: AsyncClient) -> None:
     assert data["views_7d"] == 0
     assert data["unique_sessions_7d"] == 0
     assert data["availability"] is None
-    assert data["recent_activity"] == []
+    assert len(data["recent_activity"]) == 1
+    assert data["recent_activity"][0]["action"] == "admin.login_success"
+    assert data["recent_activity"][0]["actor"] == TEST_ADMIN_EMAIL
 
 
 @pytest.mark.asyncio
-async def test_summary_counts_messages(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_summary_counts_messages(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    db_session.add(ContactMessage(
-        id=uuid.uuid4(), name="Alice", email="a@test.com",
-        subject="Hi", message="Hello", status=ContactStatus.UNREAD,
-    ))
-    db_session.add(ContactMessage(
-        id=uuid.uuid4(), name="Bob", email="b@test.com",
-        subject="Hi", message="Hello", status=ContactStatus.READ,
-    ))
+    db_session.add(
+        ContactMessage(
+            id=uuid.uuid4(),
+            name="Alice",
+            email="a@test.com",
+            subject="Hi",
+            message="Hello",
+            status=ContactStatus.UNREAD,
+        )
+    )
+    db_session.add(
+        ContactMessage(
+            id=uuid.uuid4(),
+            name="Bob",
+            email="b@test.com",
+            subject="Hi",
+            message="Hello",
+            status=ContactStatus.READ,
+        )
+    )
     await db_session.commit()
 
     resp = await client.get(f"{BASE}/summary")
@@ -72,19 +87,30 @@ async def test_summary_counts_messages(
 
 
 @pytest.mark.asyncio
-async def test_summary_counts_articles(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_summary_counts_articles(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    now = datetime.now(tz=timezone.utc)
-    db_session.add(Article(
-        id=uuid.uuid4(), slug="pub-1", title="Pub", summary="s",
-        category="eng", status=ArticleStatus.PUBLISHED, published_at=now,
-    ))
-    db_session.add(Article(
-        id=uuid.uuid4(), slug="draft-1", title="Draft", summary="s",
-        category="eng", status=ArticleStatus.DRAFT,
-    ))
+    now = datetime.now(tz=UTC)
+    db_session.add(
+        Article(
+            id=uuid.uuid4(),
+            slug="pub-1",
+            title="Pub",
+            summary="s",
+            category="eng",
+            status=ArticleStatus.PUBLISHED,
+            published_at=now,
+        )
+    )
+    db_session.add(
+        Article(
+            id=uuid.uuid4(),
+            slug="draft-1",
+            title="Draft",
+            summary="s",
+            category="eng",
+            status=ArticleStatus.DRAFT,
+        )
+    )
     await db_session.commit()
 
     resp = await client.get(f"{BASE}/summary")
@@ -95,18 +121,28 @@ async def test_summary_counts_articles(
 
 
 @pytest.mark.asyncio
-async def test_summary_counts_projects(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_summary_counts_projects(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    db_session.add(Project(
-        id=uuid.uuid4(), slug="proj-1", title="P1", description="d",
-        category="cat", status=ProjectStatus.PUBLISHED,
-    ))
-    db_session.add(Project(
-        id=uuid.uuid4(), slug="proj-2", title="P2", description="d",
-        category="cat", status=ProjectStatus.DRAFT,
-    ))
+    db_session.add(
+        Project(
+            id=uuid.uuid4(),
+            slug="proj-1",
+            title="P1",
+            description="d",
+            category="cat",
+            status=ProjectStatus.PUBLISHED,
+        )
+    )
+    db_session.add(
+        Project(
+            id=uuid.uuid4(),
+            slug="proj-2",
+            title="P2",
+            description="d",
+            category="cat",
+            status=ProjectStatus.DRAFT,
+        )
+    )
     await db_session.commit()
 
     resp = await client.get(f"{BASE}/summary")
@@ -115,17 +151,25 @@ async def test_summary_counts_projects(
 
 
 @pytest.mark.asyncio
-async def test_summary_counts_subscribers(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_summary_counts_subscribers(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    db_session.add(NewsletterSubscriber(
-        id=uuid.uuid4(), email="s1@example.com", status="active", token=str(uuid.uuid4()),
-        confirmed_at=datetime.now(tz=timezone.utc),
-    ))
-    db_session.add(NewsletterSubscriber(
-        id=uuid.uuid4(), email="s2@example.com", status="pending", token=str(uuid.uuid4()),
-    ))
+    db_session.add(
+        NewsletterSubscriber(
+            id=uuid.uuid4(),
+            email="s1@example.com",
+            status="active",
+            token=str(uuid.uuid4()),
+            confirmed_at=datetime.now(tz=UTC),
+        )
+    )
+    db_session.add(
+        NewsletterSubscriber(
+            id=uuid.uuid4(),
+            email="s2@example.com",
+            status="pending",
+            token=str(uuid.uuid4()),
+        )
+    )
     await db_session.commit()
 
     resp = await client.get(f"{BASE}/summary")
@@ -134,17 +178,17 @@ async def test_summary_counts_subscribers(
 
 
 @pytest.mark.asyncio
-async def test_summary_recent_activity(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_summary_recent_activity(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    db_session.add(AdminAuditLog(
-        id=uuid.uuid4(),
-        actor="admin@example.com",
-        action="article.create",
-        resource_type="article",
-        resource_id=str(uuid.uuid4()),
-    ))
+    db_session.add(
+        AdminAuditLog(
+            id=uuid.uuid4(),
+            actor="admin@example.com",
+            action="article.create",
+            resource_type="article",
+            resource_id=str(uuid.uuid4()),
+        )
+    )
     await db_session.commit()
 
     resp = await client.get(f"{BASE}/summary")
@@ -163,8 +207,14 @@ async def test_summary_response_schema(client: AsyncClient) -> None:
     assert resp.status_code == 200
     data = resp.json()
     expected_keys = {
-        "unread_messages", "total_articles", "published_articles",
-        "total_projects", "active_subscribers", "views_7d",
-        "unique_sessions_7d", "availability", "recent_activity",
+        "unread_messages",
+        "total_articles",
+        "published_articles",
+        "total_projects",
+        "active_subscribers",
+        "views_7d",
+        "unique_sessions_7d",
+        "availability",
+        "recent_activity",
     }
     assert expected_keys.issubset(data.keys())

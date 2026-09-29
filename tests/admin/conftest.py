@@ -16,10 +16,9 @@ Key design decisions:
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import AsyncGenerator
 from typing import Any
-
-import hashlib
 
 import bcrypt
 import pytest
@@ -137,6 +136,7 @@ class FakeRedis:
 async def admin_client(
     db_session: AsyncSession,
     admin_settings,  # applies settings patches
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncGenerator[AsyncClient, None]:
     """
     HTTP client wired to the app with test admin credentials, no Redis.
@@ -148,8 +148,8 @@ async def admin_client(
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db_session
 
-    app.dependency_overrides[get_db] = _override_get_db
-    app.state.redis = None  # No Redis — rate limiting and refresh skipped
+    monkeypatch.setitem(app.dependency_overrides, get_db, _override_get_db)
+    monkeypatch.setattr(app.state, "redis", None, raising=False)
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -157,14 +157,12 @@ async def admin_client(
     ) as ac:
         yield ac
 
-    app.dependency_overrides.clear()
-    app.state.redis = None
-
 
 @pytest.fixture
 async def admin_client_with_redis(
     db_session: AsyncSession,
     admin_settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncGenerator[AsyncClient, None]:
     """
     HTTP client wired to the app with test admin credentials AND FakeRedis.
@@ -176,15 +174,12 @@ async def admin_client_with_redis(
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db_session
 
-    app.dependency_overrides[get_db] = _override_get_db
+    monkeypatch.setitem(app.dependency_overrides, get_db, _override_get_db)
     fake_redis = FakeRedis()
-    app.state.redis = fake_redis
+    monkeypatch.setattr(app.state, "redis", fake_redis, raising=False)
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
     ) as ac:
         yield ac
-
-    app.dependency_overrides.clear()
-    app.state.redis = None

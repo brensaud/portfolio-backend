@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
@@ -10,6 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.case_study import CaseStudy, CaseStudyStatus
 from tests.admin.conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD
+
+# Configure test credentials; requests still exercise real login and authorization.
+pytestmark = pytest.mark.usefixtures("admin_settings")
 
 BASE = "/admin/api/case-studies"
 PUBLIC_BASE = "/api/v1/projects"
@@ -27,7 +31,7 @@ async def _login(client: AsyncClient) -> None:
 
 
 async def _seed_case_study(
-    db: AsyncSession,
+    db_session: AsyncSession,
     *,
     slug: str = "test-project",
     status: str = CaseStudyStatus.DRAFT,
@@ -41,9 +45,9 @@ async def _seed_case_study(
         disclaimer=disclaimer,
         content=content or {"overview": {"what": "A test project"}},
     )
-    db.add(cs)
-    await db.commit()
-    await db.refresh(cs)
+    db_session.add(cs)
+    await db_session.commit()
+    await db_session.refresh(cs)
     return cs
 
 
@@ -86,10 +90,10 @@ async def test_list_empty(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_returns_all(client: AsyncClient, db: AsyncSession) -> None:
+async def test_list_returns_all(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    await _seed_case_study(db, slug="proj-a")
-    await _seed_case_study(db, slug="proj-b")
+    await _seed_case_study(db_session, slug="proj-a")
+    await _seed_case_study(db_session, slug="proj-b")
     resp = await client.get(BASE)
     assert resp.status_code == 200
     slugs = {cs["slug"] for cs in resp.json()}
@@ -148,9 +152,9 @@ async def test_create_empty_slug_rejected(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_case_study(client: AsyncClient, db: AsyncSession) -> None:
+async def test_get_case_study(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db)
+    cs = await _seed_case_study(db_session)
     resp = await client.get(f"{BASE}/{cs.id}")
     assert resp.status_code == 200
     data = resp.json()
@@ -168,18 +172,18 @@ async def test_get_not_found(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_update_slug(client: AsyncClient, db: AsyncSession) -> None:
+async def test_update_slug(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db, slug="old-slug")
+    cs = await _seed_case_study(db_session, slug="old-slug")
     resp = await client.put(f"{BASE}/{cs.id}", json={"slug": "new-slug"})
     assert resp.status_code == 200
     assert resp.json()["slug"] == "new-slug"
 
 
 @pytest.mark.asyncio
-async def test_update_content(client: AsyncClient, db: AsyncSession) -> None:
+async def test_update_content(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db)
+    cs = await _seed_case_study(db_session)
     new_content = {"overview": {"what": "Updated"}, "goals": []}
     resp = await client.put(f"{BASE}/{cs.id}", json={"content": new_content})
     assert resp.status_code == 200
@@ -197,9 +201,9 @@ async def test_update_not_found(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_publish_draft(client: AsyncClient, db: AsyncSession) -> None:
+async def test_publish_draft(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db, status=CaseStudyStatus.DRAFT)
+    cs = await _seed_case_study(db_session, status=CaseStudyStatus.DRAFT)
     resp = await client.patch(f"{BASE}/{cs.id}/publish")
     assert resp.status_code == 200
     data = resp.json()
@@ -209,28 +213,29 @@ async def test_publish_draft(client: AsyncClient, db: AsyncSession) -> None:
 
 @pytest.mark.asyncio
 async def test_publish_preserves_published_at(
-    client: AsyncClient, db: AsyncSession
+    client: AsyncClient, db_session: AsyncSession
 ) -> None:
     """Re-publishing should not reset published_at."""
     await _login(client)
-    cs = await _seed_case_study(db, status=CaseStudyStatus.PUBLISHED)
+    cs = await _seed_case_study(db_session, status=CaseStudyStatus.PUBLISHED)
     # Set a fixed published_at
-    from datetime import datetime, timezone
-    cs.published_at = datetime(2024, 1, 1, tzinfo=timezone.utc)
-    await db.commit()
-    await db.refresh(cs)
+    from datetime import datetime
+
+    cs.published_at = datetime(2024, 1, 1, tzinfo=UTC)
+    await db_session.commit()
+    await db_session.refresh(cs)
     original = cs.published_at
 
     resp = await client.patch(f"{BASE}/{cs.id}/publish")
     assert resp.status_code == 200
     # published_at must not change on re-publish
-    assert resp.json()["published_at"] is not None
+    assert datetime.fromisoformat(resp.json()["published_at"]) == original
 
 
 @pytest.mark.asyncio
-async def test_unpublish(client: AsyncClient, db: AsyncSession) -> None:
+async def test_unpublish(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db, status=CaseStudyStatus.PUBLISHED)
+    cs = await _seed_case_study(db_session, status=CaseStudyStatus.PUBLISHED)
     resp = await client.patch(f"{BASE}/{cs.id}/unpublish")
     assert resp.status_code == 200
     assert resp.json()["status"] == "draft"
@@ -247,9 +252,9 @@ async def test_publish_not_found(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_delete_case_study(client: AsyncClient, db: AsyncSession) -> None:
+async def test_delete_case_study(client: AsyncClient, db_session: AsyncSession) -> None:
     await _login(client)
-    cs = await _seed_case_study(db)
+    cs = await _seed_case_study(db_session)
     resp = await client.delete(f"{BASE}/{cs.id}")
     assert resp.status_code == 204
     # Confirm gone
@@ -268,11 +273,9 @@ async def test_delete_not_found(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_public_returns_published(
-    client: AsyncClient, db: AsyncSession
-) -> None:
+async def test_public_returns_published(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed_case_study(
-        db,
+        db_session,
         slug="published-proj",
         status=CaseStudyStatus.PUBLISHED,
         content={"overview": {"what": "Published"}},
@@ -286,10 +289,8 @@ async def test_public_returns_published(
 
 
 @pytest.mark.asyncio
-async def test_public_hides_draft(
-    client: AsyncClient, db: AsyncSession
-) -> None:
-    await _seed_case_study(db, slug="draft-proj", status=CaseStudyStatus.DRAFT)
+async def test_public_hides_draft(client: AsyncClient, db_session: AsyncSession) -> None:
+    await _seed_case_study(db_session, slug="draft-proj", status=CaseStudyStatus.DRAFT)
     resp = await client.get(f"{PUBLIC_BASE}/draft-proj/case-study")
     assert resp.status_code == 404
 
@@ -301,12 +302,8 @@ async def test_public_not_found(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_public_no_auth_needed(
-    client: AsyncClient, db: AsyncSession
-) -> None:
+async def test_public_no_auth_needed(client: AsyncClient, db_session: AsyncSession) -> None:
     """Public endpoint must not require authentication."""
-    await _seed_case_study(
-        db, slug="open-proj", status=CaseStudyStatus.PUBLISHED
-    )
+    await _seed_case_study(db_session, slug="open-proj", status=CaseStudyStatus.PUBLISHED)
     resp = await client.get(f"{PUBLIC_BASE}/open-proj/case-study")
     assert resp.status_code == 200
