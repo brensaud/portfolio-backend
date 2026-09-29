@@ -112,9 +112,7 @@ def upgrade() -> None:
     )
 
     # Seed the single availability row
-    op.execute(
-        "INSERT INTO availability (id, status) VALUES (1, 'available')"
-    )
+    op.execute("INSERT INTO availability (id, status) VALUES (1, 'available')")
 
 
 def downgrade() -> None:

@@ -11,18 +11,18 @@ from __future__ import annotations
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import context
 from app.core.config import settings
+from app.db.base import Base
+from app.models import audit_log as _audit_log_models  # noqa: F401
+from app.models import case_study as _case_study_models  # noqa: F401
 
 # Import all models so Alembic can detect table changes
 from app.models import contact as _contact_models  # noqa: F401
-from app.models import audit_log as _audit_log_models  # noqa: F401
-from app.models import case_study as _case_study_models  # noqa: F401
-from app.models import page_view as _page_view_models  # noqa: F401
 from app.models import newsletter as _newsletter_models  # noqa: F401
-from app.db.base import Base
+from app.models import page_view as _page_view_models  # noqa: F401
 
 # Alembic Config object (provides access to .ini values)
 config = context.config
