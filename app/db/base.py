@@ -24,6 +24,8 @@ def create_engine() -> AsyncEngine:
     return create_async_engine(
         url_str,
         echo=settings.debug,
+        # Uploaded PDFs and private metadata must never appear in parameter logs.
+        hide_parameters=True,
         pool_pre_ping=True,
         **pool_kwargs,
     )

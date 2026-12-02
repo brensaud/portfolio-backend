@@ -23,6 +23,7 @@ from app.models import case_study as _case_study_models  # noqa: F401
 from app.models import contact as _contact_models  # noqa: F401
 from app.models import newsletter as _newsletter_models  # noqa: F401
 from app.models import page_view as _page_view_models  # noqa: F401
+from app.models import resume as _resume_models  # noqa: F401
 
 # Alembic Config object (provides access to .ini values)
 config = context.config

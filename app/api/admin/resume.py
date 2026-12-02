@@ -26,6 +26,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.admin.resume_versions import router as versions_router
 from app.core.admin_deps import get_current_admin
 from app.db.session import get_db
 from app.schemas.admin.resume import (
@@ -49,12 +50,10 @@ from app.services.resume_service import ResumeService
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+router.include_router(versions_router, prefix="/versions")
 
 
 def _client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else None
 
 

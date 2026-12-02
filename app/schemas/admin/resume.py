@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator
 
 # ── Credential status literal ─────────────────────────────────────────────────
 
@@ -25,6 +25,7 @@ class AdminResumeProfileOut(BaseModel):
     headline: str
     summary_paragraphs: list[str]
     pdf_url: str | None
+    pdf_managed: bool
     updated_at: datetime
 
 
@@ -34,6 +35,20 @@ class ResumeProfileUpdate(BaseModel):
     headline: str = Field(min_length=1, max_length=300)
     summary_paragraphs: list[str] = Field(default_factory=list)
     pdf_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("pdf_url")
+    @classmethod
+    def safe_pdf_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if any(ord(char) < 32 or ord(char) == 127 for char in value) or "\\" in value:
+            raise ValueError("Use a safe resume URL")
+        if value.startswith("/") and not value.startswith("//"):
+            return value
+        parsed = TypeAdapter(HttpUrl).validate_python(value)
+        if parsed.username or parsed.password:
+            raise ValueError("Resume URLs cannot contain credentials")
+        return value
 
 
 # ── Experience ────────────────────────────────────────────────────────────────

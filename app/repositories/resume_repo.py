@@ -35,6 +35,8 @@ import logging
 import uuid
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.resume import (
@@ -61,19 +63,24 @@ class ResumeRepository:
 
     # ── Profile ───────────────────────────────────────────────────────────────
 
-    async def get_profile(self) -> ResumeProfile:
-        """Return the singleton profile row, creating it with defaults if absent."""
+    async def get_profile(self, *, for_update: bool = False) -> ResumeProfile:
+        """Create the singleton race-safely, then optionally serialize resume mutations."""
         stmt = select(ResumeProfile).where(ResumeProfile.id == _PROFILE_ID)
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         row = (await self._s.execute(stmt)).scalar_one_or_none()
         if row is None:
-            row = ResumeProfile(
-                id=_PROFILE_ID,
-                headline=_DEFAULT_HEADLINE,
-                summary_paragraphs=_DEFAULT_PARAGRAPHS,
+            insert = pg_insert if self._s.get_bind().dialect.name == "postgresql" else sqlite_insert
+            await self._s.execute(
+                insert(ResumeProfile)
+                .values(
+                    id=_PROFILE_ID,
+                    headline=_DEFAULT_HEADLINE,
+                    summary_paragraphs=_DEFAULT_PARAGRAPHS,
+                )
+                .on_conflict_do_nothing(index_elements=["id"])
             )
-            self._s.add(row)
-            await self._s.flush()
-            await self._s.refresh(row)
+            row = (await self._s.execute(stmt)).scalar_one()
         return row
 
     async def update_profile(
@@ -84,10 +91,11 @@ class ResumeRepository:
         pdf_url: str | None,
     ) -> ResumeProfile:
         """Update the singleton profile row. Does NOT commit."""
-        row = await self.get_profile()
+        row = await self.get_profile(for_update=True)
         row.headline = headline
         row.summary_paragraphs = summary_paragraphs
-        row.pdf_url = pdf_url
+        if not row.pdf_managed:
+            row.pdf_url = pdf_url
         await self._s.flush()
         await self._s.refresh(row)
         return row

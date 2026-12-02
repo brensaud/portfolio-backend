@@ -31,6 +31,7 @@ from app.schemas.admin.resume import (
     ResumeSkillGroupCreate,
     ResumeSkillGroupUpdate,
 )
+from app.schemas.admin.resume_versions import PUBLIC_RESUME_PDF
 from app.schemas.resume import (
     ResumeCertificationPublic,
     ResumeEducationPublic,
@@ -61,8 +62,11 @@ class ResumeService:
         education = await self._repo.list_education()
         certifications = await self._repo.list_certifications()
 
+        public_profile = ResumeProfilePublic.model_validate(profile)
+        if profile.pdf_managed:
+            public_profile.pdf_url = PUBLIC_RESUME_PDF if profile.active_version_id else None
         return ResumePublic(
-            profile=ResumeProfilePublic.model_validate(profile),
+            profile=public_profile,
             experience=[ResumeExperiencePublic.model_validate(e) for e in experience],
             skill_groups=[ResumeSkillGroupPublic.model_validate(g) for g in skill_groups],
             education=[ResumeEducationPublic.model_validate(e) for e in education],

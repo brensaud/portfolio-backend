@@ -90,7 +90,7 @@ def create_app() -> FastAPI:
         # (not "*") — which is already enforced by the production validator.
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "X-Resume-Metadata"],
     )
 
     # ── Global exception handlers ─────────────────────────────────────────────
